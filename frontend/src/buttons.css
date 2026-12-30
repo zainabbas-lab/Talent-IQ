@@ -1,0 +1,12 @@
+button.primary,button.analyze-button,button.shortlisted-button,.stage-actions button,button.preview-button,button.danger{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:42px;padding:11px 18px;border-radius:10px;font-family:inherit;font-size:13px;font-weight:650;line-height:1.3;text-transform:none;transition:background .16s,box-shadow .16s,transform .16s;cursor:pointer}
+button.primary,button.analyze-button,button.shortlisted-button:not(.done),.stage-actions button.action-primary{background:linear-gradient(180deg,#326a4e,#24563e);border:1px solid #24563e;color:#fff;box-shadow:0 2px 3px #163e2520,inset 0 1px #ffffff20}
+.stage-actions button.action-secondary,button.preview-button{background:#fff;border:1px solid #d3dfd7;color:#456552;box-shadow:0 1px 3px #163e250a}
+button.danger{background:#fff6f5;border:1px solid #f0d3ce;color:#b34438;box-shadow:none}
+.stage-actions{gap:12px;margin:18px 0 8px}.candidate-profile .profile-section:last-child{border-bottom:0;padding-bottom:0}.candidate-profile button.danger{margin-top:28px}.stage-actions button svg,button.danger svg{flex-shrink:0}
+button:focus-visible{outline:3px solid #91b8a1;outline-offset:3px}
+button.primary:disabled,button.analyze-button:disabled,button.shortlisted-button:disabled,.stage-actions button:disabled,button.danger:disabled{background:#edf1ee;color:#87998b;border-color:#dce5df;box-shadow:none;transform:none;cursor:not-allowed;opacity:1}
+button.shortlisted-button.done{background:#e7f3e9;color:#3d7450;border-color:#c3dfca}
+@media(max-width:520px){.stage-actions{flex-direction:column}.stage-actions button{width:100%}}
+@media(prefers-reduced-motion:reduce){button{transition:none!important;transform:none!important}}
+.action-spinner{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:action-spin .8s linear infinite;flex-shrink:0}
+@keyframes action-spin{to{transform:rotate(360deg)}}

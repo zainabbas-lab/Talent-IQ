@@ -1,0 +1,216 @@
+main.access {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 24px 16px;
+  color: #101e48;
+  background: radial-gradient(ellipse at top, #fff 5%, #eef6ff 49%, #bfdcff);
+  font:
+    15px/1.4 "DM Sans",
+    sans-serif;
+}
+.access .tidal {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: 74%;
+  z-index: -1;
+}
+.access section {
+  width: min(100%, 450px);
+  min-width: 0;
+}
+.access .signature {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  font-size: 24px;
+  letter-spacing: -1px;
+  font-weight: 800;
+  margin-bottom: 24px;
+}
+.signature span {
+  border-left: 1px solid #c2cfea;
+  padding-left: 12px;
+  color: #405783;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.access form {
+  background: #fffffffa;
+  border: 1px solid white;
+  box-shadow:
+    0 24px 70px #0d339f29,
+    0 0 0 6px #ffffff52;
+  border-radius: 28px;
+  padding: 36px 38px;
+}
+.access h1 {
+  font-size: 30px;
+  letter-spacing: -1.2px;
+  text-align: center;
+  margin: 0;
+  line-height: 1.2;
+}
+.access p {
+  margin: 7px 0 26px;
+  text-align: center;
+  color: #536586;
+}
+.access fieldset {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.access label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+.access small {
+  float: right;
+  font-weight: 400;
+  color: #576a90;
+}
+.access .entry {
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  padding-left: 14px;
+  border: 1px solid #d5def1;
+  background: #f8faff;
+  border-radius: 12px;
+  height: 49px;
+  color: #627ba6;
+}
+.access .entry:focus-within {
+  border-color: #2863ff;
+  box-shadow: 0 0 0 3px #e2edff;
+  color: #185aff;
+}
+.access .entry input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 11px;
+  background: transparent;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 400;
+  color: #15264a;
+}
+.access button {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: #154edf;
+  cursor: pointer;
+}
+.access .entry button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 100%;
+  color: inherit;
+}
+.access fieldset svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.access .recover {
+  justify-self: end;
+  margin-top: -7px;
+}
+.access .enter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: linear-gradient(#3076ff, #104df3);
+  border-radius: 12px;
+  color: white;
+  font-size: 16px;
+  height: 50px;
+  box-shadow: 0 6px 14px #145aff33;
+}
+.access .alternate {
+  text-align: center;
+  color: #566785;
+  font-size: 14px;
+}
+.access [role="status"] {
+  font-size: 14px;
+  background: #eff5ff;
+  padding: 10px;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+@media (max-height: 760px), (max-width: 500px) {
+  main.access {
+    padding: 14px;
+  }
+  .access .signature {
+    margin-bottom: 14px;
+    font-size: 21px;
+  }
+  .access form {
+    padding: 21px;
+  }
+  .access h1 {
+    font-size: 25px;
+  }
+  .access p {
+    margin: 4px 0 14px;
+    font-size: 14px;
+  }
+  .access fieldset {
+    gap: 11px;
+  }
+  .access .entry {
+    height: 43px;
+    margin-top: 3px;
+  }
+  .access .enter {
+    height: 44px;
+  }
+}
+@media (max-height: 580px) and (min-width: 670px) {
+  .access section {
+    width: 620px;
+  }
+  .access fieldset {
+    grid-template-columns: 1fr 1fr;
+  }
+  .access
+    fieldset
+    > :is(button, .alternate, [role="status"], .forgot > label, .reset > div) {
+    grid-column: 1/-1;
+  }
+  .access .signature {
+    display: none;
+  }
+}
+@media (max-height: 610px) and (max-width: 669px) {
+  .access .signature {
+    display: none;
+  }
+  .access form {
+    padding: 16px;
+  }
+  .access fieldset {
+    gap: 9px;
+  }
+}
