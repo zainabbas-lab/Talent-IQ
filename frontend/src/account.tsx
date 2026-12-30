@@ -1,6 +1,11 @@
-import {AccessArt,PasswordField} from "./AccessArt";
-import {ArrowRight, Mail, UserRound} from "lucide-react";
+import {useForm} from "react-hook-form";
+import {Skeleton} from "./Skeleton";
+import {zodResolver} from "@hookform/resolvers/zod";
+import {accessSchema} from "./validation";
+import {PasswordField} from "./AccessArt";
+import {LogIn, Mail, UserRound, UserPlus, ShieldCheck} from "lucide-react";
 import "./access.css";
+import {OfficeIntro,Wordmark} from "./TalentOrbit";
 import { useState, useEffect, type ReactNode } from "react";
 import { request } from "./api";
 const titles = {
@@ -10,17 +15,25 @@ const titles = {
   reset: "Set new password",
 };
 type Mode = keyof typeof titles;
+const terms = import.meta.env.VITE_TERMS_URL;
+const privacy = import.meta.env.VITE_PRIVACY_URL;
+
+
 export function Gate({ render }: { render: (email: string, name:string) => ReactNode }) {
   const [name,setName]=useState("");
   const [token] = useState(() =>
     location.hash.startsWith("#reset=") ? location.hash.slice(7) : "",
   );
   const [mode, set] = useState<Mode>(token ? "reset" : "login");
+  const {register,handleSubmit,reset,setValue,getValues,setFocus,formState:{errors}}=useForm({
+    resolver:zodResolver(accessSchema(mode)),mode:"onTouched",shouldUnregister:true
+  });
   const [email, user] = useState<string | null>(() =>
     localStorage.getItem("talentiq_email"),
   );
   const [busy, wait] = useState(false);
   const [message, note] = useState("");
+  const [success, setSuccess] = useState(false);
   useEffect(() => {
     const expire = () => {
       localStorage.removeItem("talentiq_email");
@@ -42,42 +55,46 @@ export function Gate({ render }: { render: (email: string, name:string) => React
   }, []);
   if (email === null)
     return (
-      <div className="auth-loading">
-        <div className="auth-loading-card">
-          <span className="brand-mark">P</span>
-          <strong>PureLogics</strong>
-          <small>TalentIQ Recruitment Intelligence</small>
-          <i />
-        </div>
-      </div>
+      <Skeleton page="Access"/>
     );
   if (email) return render(email,name);
-  const switchMode=(next:Mode)=>{set(next);note("")};
+  const switchMode=(next:Mode)=>{
+    const address=getValues("email");
+    reset();set(next);note("");
+    requestAnimationFrame(()=>{
+      if(address && next==="forgot") setValue("email",address);
+      setFocus(next==="signup"?"full_name":next==="reset"?"password":"email");
+    });
+  };
   return (
     <main className="access">
-      <AccessArt/>
+      <OfficeIntro/>
       <section>
-      <div className="signature"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#185aff"/><path fill="white" d="M7 11h26l-4 6h-6v12l-6 4V17h-6z"/></svg>TalentIQ <span>by PureLogics</span></div>
+      <div className="pl-card-brand"><Wordmark/><div>Your Ideas. Our Technology.</div></div>
+      {(mode==="login"||mode==="signup")&&<div className="pl-switch">
+        <button type="button" disabled={busy} aria-pressed={mode==="login"} onClick={()=>mode!=="login"&&switchMode("login")}><UserRound/>Login</button>
+        <button type="button" disabled={busy} aria-pressed={mode==="signup"} onClick={()=>mode!=="signup"&&switchMode("signup")}><UserPlus/>Sign Up</button>
+      </div>}
       <form
         key={mode}
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const data = Object.fromEntries(new FormData(e.currentTarget));
-          if(mode==="signup" && data.password!==data.confirm_password) return note("Passwords do not match.");
+        noValidate onSubmit={handleSubmit(async (data) => {
+          if(busy)return;
           wait(true);
+          setSuccess(false);
           note("");
           try {
             const result = await request<{ email: string,full_name?:string }>("/auth/" + mode, {
               method: "POST",
-              body: JSON.stringify({ ...data, token }),
+              body: JSON.stringify(mode==="reset"?{password:data.password,token}:data),
             });
             if (mode === "forgot" || mode === "reset") {
+              setSuccess(true);
               note(
                 mode === "forgot"
                   ? "If registered, check your inbox for a link valid for 15 minutes."
                   : "Password updated. Sign in again.",
               );
-              set("login");
+              reset();set("login");
             } else {
               localStorage.setItem("talentiq_email", result.email);
               user(result.email);
@@ -92,24 +109,29 @@ export function Gate({ render }: { render: (email: string, name:string) => React
           } finally {
             wait(false);
           }
-        }}
+        },()=>note(""))}
       >
-        <h1>{{login:"Welcome back",signup:"Create your account",forgot:"Forgot password?",reset:"New password"}[mode]}</h1>
-        <p>{{login:"Sign in to your recruiting workspace.",signup:"Set up your recruiter profile.",forgot:"Enter your work email to get a reset link.",reset:"Choose a new password for your account."}[mode]}</p>
+        <h1>{{login:"Welcome Back 👋",signup:"Create an account",forgot:"Reset your password",reset:"New password"}[mode]}</h1>
+        <p>{{login:"Sign in to your PureLogics account",signup:"Set up your TalentIQ recruiter profile.",forgot:"Enter your account email. The reset link lasts 15 minutes.",reset:"Choose a new password for your account."}[mode]}</p>
         <fieldset className={mode} disabled={busy}>
-        {mode==="signup" && <label>Full name<span className="entry"><UserRound/><input required name="full_name" autoComplete="name" maxLength={120} pattern=".*\S.*" placeholder="Your full name"/></span></label>}
-        {mode!=="reset" && <label>Email address<span className="entry"><Mail/><input required type="email" autoComplete="username" name="email" placeholder="you@company.com"/></span></label>}
-        {mode!=="forgot" && <PasswordField login={mode==="login"}/>}
-        {mode==="signup" && <PasswordField confirm/>}
-        {mode==="login" && <button className="recover" type="button" onClick={()=>switchMode("forgot")}>Forgot password?</button>}
-        {message && <div role="status">{message}</div>}
+        {message && <div className={success?"notice":"notice problem"} role={success?"status":"alert"}>{message}
+          {mode==="reset" && /expired|invalid.*link/i.test(message) && <button type="button" onClick={()=>switchMode("forgot")}>Request another link</button>}
+        </div>}
+        {mode==="signup" && <label>Full name<sup aria-hidden="true">*</sup><span className="entry"><UserRound/><input required {...register("full_name")} autoComplete="name" aria-invalid={!!errors.full_name} placeholder="Your full name"/></span>{errors.full_name&&<span className="field-error" role="alert">{errors.full_name.message}</span>}</label>}
+        {mode!=="reset" && <label>Email address<sup aria-hidden="true">*</sup><span className="entry"><Mail/><input required {...register("email")} type="text" inputMode="email" autoCapitalize="none" spellCheck={false} autoComplete="username" aria-invalid={!!errors.email} placeholder="you@company.com"/></span>{errors.email&&<span className="field-error" role="alert">{errors.email.message}</span>}</label>}
+        {mode!=="forgot" && <PasswordField field={register("password",{deps:["confirm_password"]})} error={errors.password?.message} login={mode==="login"} recover={()=>switchMode("forgot")}/>}
+        {(mode==="signup"||mode==="reset") && <PasswordField field={register("confirm_password")} error={errors.confirm_password?.message} confirm/>}
         <button className="enter" aria-label={titles[mode]} aria-busy={busy}>
-        {busy?<span className="action-spinner"/>:<>{titles[mode]}<ArrowRight/></>}
+        {busy?<span className="action-spinner"/>:<><LogIn/>{titles[mode]}</>}
         </button>
-        <div className="alternate">
-        {mode==="login"?"New to TalentIQ? ":mode==="signup"?"Already registered? ":""}
-        <button type="button" onClick={()=>switchMode(mode==="login"?"signup":"login")}>{mode==="login"?"Create account":mode==="signup"?"Sign in":"Back to sign in"}</button>
-        </div>
+        {mode==="signup" && (terms||privacy) && <div className="policies">
+          {terms&&<a href={terms} target="_blank" rel="noopener noreferrer">Terms of use</a>}
+          {privacy&&<a href={privacy} target="_blank" rel="noopener noreferrer">Privacy policy</a>}
+        </div>}
+        {(mode==="forgot"||mode==="reset")&&<div className="alternate">
+        <button type="button" onClick={()=>switchMode("login")}>Back to sign in</button>
+        </div>}
+        <div className="pl-trust"><ShieldCheck size={17}/>PureLogics · TalentIQ Recruitment Intelligence</div>
         </fieldset>
       </form>
       </section>
@@ -144,7 +166,7 @@ export function Account({
       <p>{email}</p>
       {error ||
         (!rows
-          ? "Loading…"
+          ? <Skeleton page={history?"History":"Settings"}/>
           : rows.map((r, i) => (
               <article key={i}>
                 <strong>

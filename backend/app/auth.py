@@ -3,7 +3,8 @@ from email.message import EmailMessage
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
+import unicodedata
 from sqlalchemy import select, delete, update, func
 from app.db.accounts import accounts as users, tokens, events, attempts
 from app.db.session import get_db
@@ -57,12 +58,29 @@ def authenticated(request: Request, db=Depends(get_db), _=Depends(guard)):
 class Address(BaseModel):
     email: EmailStr
 
+    @field_validator("email", mode="before")
+    @classmethod
+    def strict_email(cls, value):
+        if not isinstance(value,str) or len(value)>254 or any(
+            c.isspace() or c in "<>" or unicodedata.category(c) in ("Cf","Cc") for c in value
+        ):
+            raise ValueError("Enter an email address without spaces.")
+        return value
+
+
+def check_password(value: str):
+    if not any(not c.isspace() and unicodedata.category(c) not in ("Cf","Cc") for c in value):
+        raise ValueError("Password cannot be blank.")
+    return value
+
 
 class Credentials(Address):
+    validate_password = field_validator("password")(check_password)
     password: str = Field(min_length=12, max_length=256)
 
 
 class Reset(BaseModel):
+    validate_password = field_validator("password")(check_password)
     token: str = Field(min_length=32, max_length=128)
     password: str = Field(min_length=12, max_length=256)
 
@@ -106,6 +124,17 @@ def issue(db, uid, kind, seconds, device=""):
 class Signup(Credentials):
     full_name: str = Field(max_length=120)
     confirm_password: str
+
+    @field_validator("full_name")
+    @classmethod
+    def valid_name(cls, value):
+        value = " ".join(value.split())
+        if len(value)<2 or not value[0].isalpha() or any(
+            not c.isalpha() and not unicodedata.category(c).startswith("M")
+            and c not in " .’'-" for c in value
+        ):
+            raise ValueError("Enter a valid full name.")
+        return value
 
 
 @router.post("/signup")

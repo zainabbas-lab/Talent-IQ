@@ -1,0 +1,68 @@
+.field-error {display:block;color:#b32337;font-size:12px;font-weight:500;line-height:1.35;margin-top:4px}
+.opening-dialog input[aria-invalid=true]{border-color:#d04454;background:#fffafb}
+
+.opening-dialog,dialog.action-dialog,.home .candidate-profile,.home .job-detail{
+  border:1px solid #dce4f0;border-radius:18px;background:white;color:#142543;
+  box-shadow:0 20px 65px #0a1c4629;max-height:92dvh;overflow:auto;overflow-wrap:anywhere;
+}
+.opening-dialog{padding:0;width:min(600px,94vw);margin:auto}
+.opening-dialog::backdrop,dialog.action-dialog::backdrop,.home .modal-backdrop{background:#0a193e66;backdrop-filter:blur(3px)}
+.opening-dialog form.modal {width:100%;max-width:none;max-height:none;overflow:visible;margin:0;padding:24px;border:0;box-shadow:none}
+.opening-dialog .modal-head,.home .job-detail .modal-head {padding-bottom:16px;border-bottom:1px solid #e3eaf5;align-items:center}
+.opening-dialog .modal label:not(.skills-options label),.description-field {font-size:14px;font-weight:600;color:#263857}
+.description-field {margin:18px 0}
+.description-field small {color:#637292;font-weight:400}
+.description-field .rich-editor {margin-top:8px;font-weight:400}
+.opening-dialog .skills-options {max-height:180px}
+.opening-dialog .modal-actions,dialog .dialog-actions {border-top:1px solid #e2e8f2;padding-top:18px;display:flex;justify-content:flex-end;align-items:center;gap:12px}
+.opening-dialog .quiet {border:1px solid #d3deed;background:white;border-radius:10px;padding:11px 18px;cursor:pointer}
+dialog.action-dialog .dialog-symbol {display:none}
+dialog.action-dialog h2 {font-size:22px;letter-spacing:-.5px}
+dialog.action-dialog button.danger {background:#b92839;color:white;border-color:#b92839}
+body:has(dialog[open],.modal-backdrop){overflow:hidden}
+body input::placeholder, body textarea::placeholder,
+body .rich-input:empty::before, body .placeholder-text {
+  color:#8593ab !important;
+  font-weight:400;
+  opacity:1;
+}
+
+.opening-dialog form.modal, .home .candidate-profile, .home .job-detail,
+dialog.action-dialog[open] {
+  display:flex;
+  flex-direction:column;
+  max-height:90dvh;
+  overflow:hidden;
+}
+.dialog-body, dialog.preview-dialog dl {
+  min-height:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+  overflow-wrap:anywhere;
+  padding:4px;
+  margin-inline:-4px;
+}
+.opening-dialog .dialog-body {padding-block:16px}
+.modal-head, .modal-actions, .profile-footer, .dialog-actions {flex:none}
+.home .job-detail .modal-head, .home .candidate-profile > :first-child,
+dialog.action-dialog h2 {max-height:25dvh;overflow:auto;overflow-wrap:anywhere}
+.opening-dialog .skills-trigger span {
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.opening-dialog .skills-trigger svg {flex:none}
+.opening-dialog .skills-dropdown {
+  position:fixed;
+  display:flex;
+  flex-direction:column;
+  margin:0;
+  z-index:100;
+  border:1px solid #cfdbef;
+  box-shadow:0 12px 36px #142b5626;
+}
+.opening-dialog .skills-options {min-height:0;grid-auto-rows:max-content}
+.opening-dialog .skills-options label {cursor:pointer;min-height:38px}
+.opening-dialog .skills-options label:hover {background:#f0f5ff}
+.opening-dialog .skills-footer {background:#f8faff;flex:none}
+.opening-dialog .skills-footer button:first-child {background:transparent;color:#2455c9;padding-inline:4px}

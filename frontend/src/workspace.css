@@ -95,14 +95,28 @@ button.primary,button.primary:hover,.home .analyze-button:enabled,.home .shortli
 @media(min-width:901px){.home .sidebar-bottom{margin-top:auto!important}.home .side-tip+.sidebar-bottom{margin-top:18px!important}}
 @media(max-height:770px){.home .side-tip{display:none}}
 @media(max-width:900px){.home .sidebar{z-index:8}.home .job,.home .match-result,.home .match-card-head{flex-wrap:wrap}.home .account article,.home .profile-grid,.home .result-columns{display:grid;grid-template-columns:minmax(0,1fr)}.home .account article button{justify-self:start}.home .stage-tabs button{padding:9px}.home .modal-backdrop{z-index:30}.home .profile-popover{bottom:auto;top:100%}.home .sidebar .sidebar-bottom{position:relative}}
-.home .candidate-profile .profile-header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start}
-.home .candidate-profile .profile-header h2{font-size:22px;line-height:1.3;margin-top:6px}
+.home .candidate-profile .profile-header{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:start;gap:14px;padding-bottom:18px;border-bottom:1px solid #e7ecf5}
+.home .candidate-profile .profile-header .avatar.large{width:52px;height:52px;border-radius:15px;background:#e9efff;color:#244fc7;font-size:21px}
+.home .candidate-profile .profile-header h2{font-size:24px;line-height:1.2;margin:7px 0 0;letter-spacing:-.45px;color:#142044}
+.home .candidate-profile .profile-caption>span:first-child{text-transform:uppercase;letter-spacing:.9px;font-size:10px;color:#647399}
 .profile-caption{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#52658b;font-size:12px;font-weight:600}
-.profile-caption .status{padding:4px 10px;border-radius:20px;text-transform:capitalize}
+.profile-caption .status{padding:5px 10px;border-radius:999px;text-transform:capitalize;background:#edf3ff;color:#2859c7;font-size:11px}
+.home .candidate-profile .profile-grid{gap:12px;padding:22px 0;border-bottom:1px solid #e7ecf5}
+.home .candidate-profile .profile-grid>div{padding:15px 16px;background:#f7f9fd;border:1px solid #edf1f8;border-radius:12px}
+.home .candidate-profile .profile-grid span{font-weight:700;font-size:10px;line-height:1.2;letter-spacing:1px;color:#68789a;text-transform:uppercase}
+.home .candidate-profile .profile-grid strong{font-weight:500;color:#1c294b}
+.home .candidate-profile .profile-grid strong{font-size:13px;line-height:1.45}
+.home .candidate-profile .profile-section{padding:22px 0 18px;border-bottom:0}
+.home .candidate-profile .profile-section .eyebrow{margin:0 0 12px;color:#526bc2;font-size:10px;letter-spacing:1.1px}
+.empty-skills{display:flex;align-items:center;gap:10px;color:#637294;padding:8px 0}
+.empty-skills-mark{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:#f1f4fa;color:#8a98b4;font-weight:800}
+.empty-skills strong,.empty-skills small{display:block}.empty-skills strong{font-size:13px;color:#334263}.empty-skills small{margin-top:3px;color:#8a96ad;font-size:11px}
 .home .candidate-profile .profile-footer{display:flex;align-items:center;gap:12px;padding-top:20px}
 .home .profile-footer .stage-actions{display:flex;gap:10px;margin:0 0 0 auto}
-.home .candidate-profile .profile-footer button{margin:0;padding:11px 14px;min-height:42px;border-radius:11px;white-space:nowrap}
-.home .profile-footer button.danger{order:-1;background:white;border-color:#f3d4d7}
+.home .candidate-profile .profile-footer button{margin:0;padding:11px 15px;min-height:42px;border-radius:10px;white-space:nowrap;font-size:12px;font-weight:700}
+.home .profile-footer button.danger{order:-1;background:#fff;border-color:#f0c7cc;color:#c43c4b}
+.home .profile-footer button.action-secondary{background:#fff;border-color:#d4def1;color:#365387}
+.home .profile-footer button.action-primary{background:#245ff2;border-color:#245ff2;box-shadow:0 6px 14px #245ff226}
 @media(max-width:700px){
  .home .candidate-profile{padding:18px;min-width:0}
  .home .candidate-profile .profile-header h2{font-size:18px}

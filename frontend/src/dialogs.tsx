@@ -7,14 +7,17 @@ export function confirmAction(message:string, action:()=>Promise<void>):Promise<
   const finish=(value:boolean)=>{root.unmount();host.remove();previous?.focus();resolve(value)};
   let busy=false;
   let error="";
-  const render=()=>root.render(<dialog aria-busy={busy} className="action-dialog" ref={node=>{if(node&&!node.open)node.showModal()}} onCancel={e=>{e.preventDefault();if(!busy)finish(false)}}>
-   <div className="dialog-symbol">?</div><p className="eyebrow">PLEASE CONFIRM</p><h2>Confirm this action</h2><p>{message}</p>
+  const destructive=/^(permanently )?delete/i.test(message);
+  const label=destructive?"Delete":message.startsWith("Add ")?"Shortlist":message.startsWith("Move ")?"Move candidate":"Confirm";
+  const render=()=>root.render(<dialog aria-label={label} aria-busy={busy} className="action-dialog" ref={node=>{if(node&&!node.open)node.showModal()}} onCancel={e=>{e.preventDefault();if(!busy)finish(false)}}>
+   <h2>{destructive?"Confirm deletion":label==="Shortlist"?"Shortlist candidate?":label==="Move candidate"?"Update candidate stage?":"Confirm action"}</h2><div className="dialog-body"><p>{message}</p>
    {error&&<p className="error-banner" role="alert">{error}</p>}
-   <div className="dialog-actions"><button autoFocus disabled={busy} className="preview-button" onClick={()=>{if(!busy)finish(false)}}>Cancel</button><button disabled={busy} className="primary" onClick={async()=>{
+   </div>
+   <div className="dialog-actions"><button autoFocus disabled={busy} className="preview-button" onClick={()=>{if(!busy)finish(false)}}>Cancel</button><button disabled={busy} className={destructive?"danger":"primary"} onClick={async()=>{
     if(busy)return;
     busy=true;error="";render();
     try{await action();finish(true)}catch(e){error=e instanceof Error?e.message:"Unable to complete this action. Please retry.";busy=false;render()}
-   }}>{busy?<span className="action-spinner" aria-label="Processing"/>:"Confirm"}</button></div>
+   }}>{busy?<span className="action-spinner" aria-label="Processing"/>:label}</button></div>
   </dialog>);
   render();
  });

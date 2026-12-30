@@ -1,0 +1,56 @@
+:is(.access,.opening-dialog,.resume-intake,.role-picker) sup {
+  color:#b32337;font-size:14px;font-weight:700;line-height:1;vertical-align:baseline;margin-left:3px;
+}
+.role-label {font-size:13px;font-weight:600;margin-bottom:6px}
+.home :is(.job,.candidate-row,.account article,.role-options button,.roleRow,.hello,.event,.match-body,.profile-popover,.account,.rich-content) {
+  overflow-wrap:anywhere;min-width:0;
+}
+.home :is(.job,.candidate-row,.roleRow,.match-card-head,.hello,.event,.account article)>* {min-width:0}
+.home .job,.home .panel-heading,.home .stage-tabs,.rich-toolbar,.rich-footer,.dialog-actions {flex-wrap:wrap;gap:10px}
+.home .sidebar {min-height:0}
+.home .role-picker .placeholder-text {color:inherit!important}
+.opening-dialog .rich-input {overflow-wrap:anywhere}
+@media(max-width:900px){
+  .home.app-shell>.sidebar {position:relative;width:100%;height:auto;min-height:0;display:block;padding:12px 14px}
+  .home .sidebar nav {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:12px;overflow:visible}
+  .home .sidebar nav button {display:flex;flex-direction:column;gap:5px;font-size:12px;padding:8px 2px;min-width:0}
+  .home .sidebar .sidebar-bottom {width:100%;border-top:1px solid var(--line)}
+  .home .sidebar .profile-popover {width:min(340px,94vw);max-width:100%}
+  .home .section-title,.home .panel-heading,.home .intake-heading,.home .intake-footer {flex-wrap:wrap;gap:12px}
+  .home .account article {white-space:normal}
+  .home .job-description,.home .profile-header h2 {overflow-wrap:anywhere}
+  .home .match-card-head {flex-wrap:wrap}
+  .home .modal-backdrop {padding:12px}
+  .home .candidate-profile,.home .job-detail {min-width:0;width:100%;padding:16px}
+  .home .role-picker {width:100%}
+  .home .stage-tabs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .home .stage-tabs button {justify-content:center;white-space:normal}
+  .home .account,.home .page-panel {padding:16px;min-width:0}
+  .home input,.opening-dialog input,.opening-dialog .rich-input {font-size:16px}
+}
+@media(max-width:600px){
+  .home .sidebar nav {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .home .sidebar nav button {flex-direction:row;gap:4px;flex-wrap:wrap}
+  .home .candidate-row {display:flex;flex-wrap:wrap;gap:10px;padding:12px 0}
+  .home .candidate-row>div {flex:1 1 60%}
+  .home .job {display:flex;gap:10px}
+  .home .job>div {flex:1 1 65%}
+  .home .intake-footer,.home .intake-heading {display:flex;flex-direction:column;align-items:stretch}
+  .home .resume-intake,.home .resume-dropzone {padding:12px;min-width:0}
+  .home .format-labels,.home .selected-heading {flex-wrap:wrap}
+  .home .match-result {display:flex;flex-direction:column;padding:14px}
+  .home .match-body,.home .analyze-button {width:100%}
+  .home .desk .totals,.home .desk .shortcuts {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .home .desk article {min-width:0;padding:12px}
+  .home .desk .middle {grid-template-columns:minmax(0,1fr)}
+  .home .desk .graph label {font-size:10px}
+  .opening-dialog form.modal {padding:14px}
+  .opening-dialog .modal-actions {gap:6px;flex-wrap:wrap}
+  .opening-dialog .modal-actions button {padding-inline:10px}
+  .home .profile-footer .stage-actions {gap:6px}
+  .home .candidate-profile .profile-footer {gap:6px;padding-top:10px}
+}
+@media(max-height:500px){
+  .home .candidate-profile .profile-footer,.home .profile-footer .stage-actions {flex-direction:row;flex-wrap:wrap;width:auto}
+  .home .candidate-profile .profile-footer button {width:auto;padding:6px;min-height:34px}
+}

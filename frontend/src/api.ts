@@ -26,6 +26,10 @@ export type Candidate = {
   created_at: string;
 };
 export type Match = {
+  auto_shortlisted?: boolean;
+  local_review?: boolean;
+  evidence?: Record<string,string>;
+  question?: string;
   candidate: Candidate;
   score: number;
   matched_skills: string[];
@@ -45,10 +49,10 @@ export async function request<T>(
   if (response.status === 401 && !path.startsWith("/auth/login"))
     window.dispatchEvent(new Event("expired"));
   if (response.status === 204) return undefined as T;
-  if (!response.ok)
-    throw new Error(
-      (await response.json().catch(() => null))?.detail ?? "Request failed",
-    );
+  if (!response.ok) {
+    const detail=(await response.json().catch(()=>null))?.detail;
+    throw new Error(typeof detail==="string"?detail:detail?.[0]?.msg || "Check your entries and try again.");
+  }
   return response.json();
 }
 export const api = {
@@ -94,6 +98,20 @@ export const api = {
       );
     return response.json() as Promise<Match[]>;
   },
+  streamResumes: async (jobId:string, files:File[], signal:AbortSignal) => {
+    const body = new FormData();
+    files.forEach(file => body.append("resumes",file));
+    const response = await fetch(`${API_URL}/matching/jobs/${jobId}/resume-batches?live=true`, {
+      credentials:"include", headers:{"X-TalentIQ":"1"}, method:"POST",body,signal
+    });
+    if(response.status===401) window.dispatchEvent(new Event("expired"));
+    if(!response.ok || !response.body) throw new Error((await response.json().catch(()=>null))?.detail || "Upload failed");
+    return response.body;
+  },
+  resumeBatchStatus: (jobId: string, ids: string[]) =>
+    request<{items:{id:string;filename:string;status:"queued"|"processing"|"completed"|"failed";result?:Match;error?:string;agent_steps?:string[]}[]}>(
+      `/matching/resume-batches/${jobId}?${ids.map(id=>`ids=${encodeURIComponent(id)}`).join("&")}`,
+    ),
   updateCandidateStage: (id: string, stage: CandidateStage) =>
     request<Candidate>(`/candidates/${id}/stage?stage=${stage}`, {
       method: "PATCH",

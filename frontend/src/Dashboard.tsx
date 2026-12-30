@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState,useId} from "react"
 import {Search,Bell,FolderOpen,Users,CheckCircle2,Clock,ChartColumnIncreasing,Zap,Rocket,Settings,Bot,CalendarDays,ChevronRight,FileSearch} from "lucide-react"
 import {Candidate,Job,request} from "./api"
+import {Skeleton} from "./Skeleton"
 import {previewDetails} from "./dialogs"
 import "./dashboard.css"
 
@@ -32,7 +33,7 @@ export function WorkspaceTools({jobs,candidates,email,onNavigate:go}:{jobs:Job[]
 </div>
 }
 export default function Dashboard({jobs,candidates,email,onNavigate:go}:{jobs:Job[],candidates:Candidate[],email:string,onNavigate:(v:Page)=>void}){
- const [days,setDays]=useState(30),[feed,setFeed]=useState<EventRow[]>([]),[failed,fail]=useState(false)
+ const [days,setDays]=useState(7),[feed,setFeed]=useState<EventRow[]>(),[failed,fail]=useState(false)
  useEffect(()=>{
  let active=true
  request<EventRow[]>("/auth/history").then(rows=>{if(active){setFeed(rows.slice(0,4));fail(false)}}).catch(()=>{if(active)fail(true)})
@@ -58,7 +59,7 @@ export default function Dashboard({jobs,candidates,email,onNavigate:go}:{jobs:Jo
  {[0,1,2,3,4].map(i=><label key={i} style={{left:i*25+"%"}}>{stamp(dates[Math.round(i*(days-1)/4)])}</label>)}
  <Plot values={values}/>{values.map((v,i)=><button key={i} title={stamp(dates[i])+" · "+v+" added"} aria-label={stamp(dates[i])+" · "+v+" added"} style={{left:i*100/(days-1)+"%",bottom:v/max*100+"%"}}/>)}</div></article>
  <article><h2><Zap/>Recent Activity<button onClick={()=>go("History")}>View All →</button></h2>
- {failed?"Activity unavailable":feed.length?feed.map(r=><div className="event" key={r.id}><i/><div>{r.action.split(" • ")[0]}<small>{r.action.split(" • ").slice(1).join(" • ")||stamp(new Date(r.created*1000))}</small></div><time>{new Date(r.created*1000).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</time></div>):"No activity yet"}</article></div>
+ {failed?"Activity unavailable":!feed?<Skeleton page="Activity"/>:feed.length?feed.map(r=><div className="event" key={r.id}><i/><div>{r.action.split(" • ")[0]}<small>{r.action.split(" • ").slice(1).join(" • ")||stamp(new Date(r.created*1000))}</small></div><time>{new Date(r.created*1000).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</time></div>):"No activity yet"}</article></div>
  <div className="bottom"><article><h2><FolderOpen/>Your Jobs<button onClick={()=>go("Jobs")}>View All →</button></h2>
  {jobs.slice(0,3).map((j,k)=><button className="roleRow" key={j.id} onClick={()=>previewDetails(j.title,{Status:j.status,Skills:j.required_skills.join(", "),Description:j.description})}><i><FileSearch/></i><div>{j.title}<small>{j.department} · {j.required_skills.length} skills</small></div><span className={"status "+j.status}>{j.status}</span><ChevronRight size={16}/></button>)}{!jobs.length&&"No jobs yet"}</article>
  <article><h2><Rocket/>Quick Actions</h2><div className="shortcuts">{shortcuts.map(([page,title,Icon])=><button key={page} onClick={()=>go(page)}><Icon size={27}/>{title}</button>)}</div></article>

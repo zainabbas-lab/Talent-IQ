@@ -1,8 +1,10 @@
 from datetime import datetime, timezone
 from enum import Enum
+from html.parser import HTMLParser
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+import unicodedata
 
 
 class JobStatus(str, Enum):
@@ -21,14 +23,54 @@ class CandidateStage(str, Enum):
     WITHDRAWN = "withdrawn"
 
 
-class JobCreate(BaseModel):
-    title: str = Field(min_length=2, max_length=160)
+class JobFields(BaseModel):
+    title: str = Field(min_length=2, max_length=255)
     department: str = Field(default="Engineering", max_length=120)
     description: str = Field(default="", max_length=20_000)
     required_skills: list[str] = Field(default_factory=list)
 
 
-class Job(JobCreate):
+class DescriptionText(HTMLParser):
+    has_text = False
+
+    def handle_data(self, data):
+        if any(not c.isspace() and unicodedata.category(c) not in ("Cc", "Cf") for c in data):
+            self.has_text = True
+
+
+class JobCreate(JobFields):
+    description: str = Field(min_length=1, max_length=20_000)
+
+    @field_validator("description")
+    @classmethod
+    def validate_description(cls, value: str) -> str:
+        parser = DescriptionText()
+        parser.feed(value)
+        parser.close()
+        if not parser.has_text:
+            raise ValueError("Enter a job description.")
+        return value
+
+    @field_validator("title", "department", mode="before")
+    @classmethod
+    def normalize(cls, value):
+        if not isinstance(value, str):
+            raise ValueError("Enter text.")
+        value = " ".join("".join(c for c in value if unicodedata.category(c) not in ("Cf","Cc")).split())
+        if not any(c.isalpha() for c in value):
+            raise ValueError("Include letters in the name.")
+        return value
+
+    @field_validator("required_skills")
+    @classmethod
+    def validate_skills(cls, values):
+        skills = list(dict.fromkeys(s.strip() for s in values))
+        if any(not any(c.isalnum() for c in skill) for skill in skills):
+            raise ValueError("Enter valid skills.")
+        return skills
+
+
+class Job(JobFields):
     id: UUID = Field(default_factory=uuid4)
     status: JobStatus = JobStatus.DRAFT
     candidate_count: int = 0
@@ -55,6 +97,10 @@ class Candidate(CandidateCreate):
 
 
 class MatchResult(BaseModel):
+    auto_shortlisted: bool = False
+    local_review: bool = False
+    evidence: dict[str,str] = Field(default_factory=dict)
+    question: str = ""
     candidate: Candidate
     score: int = Field(ge=0, le=100)
     matched_skills: list[str]

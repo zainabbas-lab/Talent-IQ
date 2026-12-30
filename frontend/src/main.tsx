@@ -1,5 +1,8 @@
 import { confirmAction, previewDetails } from "./dialogs";
+import { followBatch, Entry } from "./matching/live";
+import { BatchProgress, ProgressCard, StepHistory } from "./matching/Progress";
 import { Gate, Account } from "./account";
+import {Skeleton} from "./Skeleton";
 import { request } from "./api";
 import "./account.css";
 import React, { useEffect, useRef, useState } from "react";
@@ -33,6 +36,12 @@ import "./buttons.css";
 import {SkillSelect} from "./SkillSelect";
 import "./theme.css";
 import "./workspace.css";
+import "./forms.css";
+import "./auth-layout.css";
+import "./responsive.css";
+import {useForm,Controller} from "react-hook-form";
+import {zodResolver} from "@hookform/resolvers/zod";
+import {jobSchema,resumeSchema,sanitize} from "./validation";
 import Dashboard, {WorkspaceTools} from "./Dashboard";
 
 type View =
@@ -46,21 +55,57 @@ const nav: [View, typeof LayoutDashboard][] = [
   ["Settings", Settings],
 ];
 
+function sectionHash(view: View) {
+  return "#/" + (view === "Overview" ? "dashboard" : view.toLowerCase());
+}
+
+function readSection(): View {
+  return nav.find(([label]) => sectionHash(label) === location.hash)?.[0] ?? "Overview";
+}
+
 function App({ email,name }: { email: string,name:string }) {
-  const [view, setView] = useState<View>("Overview");
+  const [view, selectView] = useState<View>(readSection);
+  const setView = (next: View) => {
+    if (location.hash !== sectionHash(next)) location.hash = sectionHash(next);
+    selectView(next);
+  };
   const [jobs, setJobs] = useState<Job[]>([]);
   const [candidates, setCandidates] = useState<Candidate[]>([]);
+  const [batchLabel,setBatchLabel]=useState("");
+  const candidateVersion=useRef(0);
+  const refreshCandidates=async()=>{
+    const version=++candidateVersion.current;
+    const rows=await api.candidates();
+    if(version===candidateVersion.current)setCandidates(rows);
+  };
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showCreate, setShowCreate] = useState(false);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  useEffect(() => {
+    const syncSection = () => {
+      if (location.hash.startsWith("#reset=")) {
+        location.reload();
+        return;
+      }
+      const next = readSection();
+      if (location.hash !== sectionHash(next)) {
+        history.replaceState(history.state, "", sectionHash(next));
+      }
+      selectView(next);
+      setShowCreate(false);
+      setShowAccountMenu(false);
+    };
+    syncSection();
+    window.addEventListener("hashchange", syncSection);
+    return () => window.removeEventListener("hashchange", syncSection);
+  }, []);
   const refresh = async (silent = false) => {
     try {
       if (!silent) setLoading(true);
-      const [j, c] = await Promise.all([api.jobs(), api.candidates()]);
+      const [j] = await Promise.all([api.jobs(), refreshCandidates()]);
       setJobs(j);
-      setCandidates(c);
       setError("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to connect to API");
@@ -103,6 +148,7 @@ function App({ email,name }: { email: string,name:string }) {
             >
               <Icon size={18} />
               {label==="Overview"?"Dashboard":label}
+              {label==="Matching" && batchLabel && <small className="batch-label" role="status">{batchLabel}</small>}
             </button>
           ))}
         </nav>
@@ -157,8 +203,8 @@ function App({ email,name }: { email: string,name:string }) {
             {error} <button onClick={() => refresh()}>Retry</button>
           </div>
         )}
-        {view === "Overview" ? (
-          loading ? <span className="action-spinner"/> : error ? null : <Dashboard email={email} jobs={jobs} candidates={candidates} onNavigate={setView} />
+        {loading && view !== "History" && view !== "Settings" ? <Skeleton page={view}/> : view === "Overview" ? (
+          error ? null : <Dashboard email={email} jobs={jobs} candidates={candidates} onNavigate={setView} />
         ) : view === "Jobs" ? (
           <Jobs
             remove={(id) => setJobs((list) => list.filter((j) => j.id !== id))}
@@ -168,18 +214,20 @@ function App({ email,name }: { email: string,name:string }) {
         ) : view === "Candidates" ? (
           <Candidates
             candidates={candidates}
-            onChanged={async () => setCandidates(await api.candidates())}
+            onChanged={refreshCandidates}
           />
-        ) : view === "Matching" ? (
-          <Matching
-            jobs={jobs}
-            onCandidatesChanged={async () =>
-              setCandidates(await api.candidates())
-            }
-          />
-        ) : (
+        ) : view === "Matching" ? null : (
           <Account key={view} history={view === "History"} email={email} />
         )}
+        {/* Keep the stream and original files alive across workspace navigation. */}
+        <div hidden={view!=="Matching" || loading}>
+          <Matching jobs={jobs} onCandidatesChanged={refreshCandidates}
+            onProgress={setBatchLabel} visible={view==="Matching"}
+            onSaved={candidate=>{
+              candidateVersion.current++;
+              setCandidates(rows=>rows.some(row=>row.id===candidate.id)?rows:[candidate,...rows]);
+            }}/>
+        </div>
         {showCreate && (
           <CreateJob
             onClose={() => setShowCreate(false)}
@@ -309,6 +357,7 @@ function Jobs({
                 ×
               </button>
             </div>
+            <div className="dialog-body">
             <h4>Required skills</h4>
             <div className="chips">
               {selectedJob.required_skills.length ? (
@@ -325,6 +374,7 @@ function Jobs({
             {selectedJob.description ? (
               <div className="job-description rich-content" dangerouslySetInnerHTML={{ __html: safeRichText(selectedJob.description) }} />
             ) : <p className="job-description">No description was provided for this job.</p>}
+            </div>
           </div>
         </div>
       )}
@@ -334,10 +384,7 @@ function Jobs({
 function safeRichText(value: string) {
   const escaped = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br />");
   if (!/<[a-z][\s\S]*>/i.test(value)) return `<p>${escaped(value)}</p>`;
-  return value
-    .replace(/<script[\s\S]*?<\/script>/gi, "")
-    .replace(/\son\w+=("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-    .replace(/javascript:/gi, "");
+  return sanitize(value);
 }
 function RichDescriptionEditor({ value, onChange, disabled }: { value: string; onChange: (value: string) => void; disabled: boolean }) {
   const editor = useRef<HTMLDivElement>(null);
@@ -354,7 +401,7 @@ function RichDescriptionEditor({ value, onChange, disabled }: { value: string; o
     <div className="rich-toolbar" role="toolbar" aria-label="Description formatting">
       {tools.map(([Icon, commandName, label]) => <button key={commandName} type="button" disabled={disabled} aria-label={label} title={label} onMouseDown={e=>e.preventDefault()} onClick={()=>command(commandName)}><Icon size={16}/></button>)}
     </div>
-    <div ref={editor} className="rich-input" contentEditable={!disabled} role="textbox" aria-multiline="true" data-placeholder="Describe the role, responsibilities and requirements..." onInput={()=>onChange(editor.current?.innerHTML || "")} />
+    <div ref={editor} className="rich-input" contentEditable={!disabled} role="textbox" aria-required="true" aria-label="Job description" aria-multiline="true" data-placeholder="Describe the role, responsibilities and requirements..." onPaste={e=>{e.preventDefault();document.execCommand("insertText",false,e.clipboardData.getData("text/plain"))}} onDrop={e=>e.preventDefault()} onInput={()=>onChange(editor.current?.innerHTML || "")} />
     <div className="rich-footer"><span>Use the toolbar to format responsibilities and requirements.</span><span>{value.replace(/<[^>]*>/g, "").trim().length} characters</span></div>
   </div>;
 }
@@ -476,6 +523,7 @@ function CandidateProfile({
             <X size={18}/>
           </button>
         </div>
+        <div className="dialog-body">
         <div className="profile-grid">
           <div>
             <span>Email</span>
@@ -504,9 +552,13 @@ function CandidateProfile({
                 </span>
               ))
             ) : (
-              <small>No skills extracted yet</small>
+              <div className="empty-skills">
+                <span className="empty-skills-mark">—</span>
+                <div><strong>No skills extracted</strong><small>Skills will appear here after resume analysis.</small></div>
+              </div>
             )}
           </div>
+        </div>
         </div>
         <footer className="profile-footer">
           <div className="stage-actions">
@@ -555,9 +607,10 @@ function JobPicker({jobs,value,disabled,choose}:{jobs:Job[],value:string,disable
   const close=()=>{setOpen(false);setQuery("")};
   return <div className="role-picker" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))close()}}
     onKeyDown={e=>{if(e.key==="Escape"){close();trigger.current?.focus()}}}>
+    <div className="role-label">Job opening<sup aria-hidden="true">*</sup></div>
     <button ref={trigger} disabled={disabled} className="primary" aria-expanded={open}
       onClick={()=>open?close():setOpen(true)}>
-      <BriefcaseBusiness size={17}/><span>{jobs.find(j=>j.id===value)?.title || "Choose a job opening"}</span>
+      <BriefcaseBusiness size={17}/><span className={!value?"placeholder-text":undefined}>{jobs.find(j=>j.id===value)?.title || "Choose a job opening"}</span>
       <span aria-hidden="true">{open?"▴":"▾"}</span>
     </button>
     {open && <div className="role-options">
@@ -573,77 +626,72 @@ function JobPicker({jobs,value,disabled,choose}:{jobs:Job[],value:string,disable
 function Matching({
   jobs,
   onCandidatesChanged,
+  onSaved, onProgress, visible,
 }: {
   jobs: Job[];
+  onSaved: (candidate:Candidate)=>void;
+  onProgress: (label:string)=>void;
+  visible:boolean;
   onCandidatesChanged: () => Promise<void>;
 }) {
   const [selected, setSelected] = useState("");
   const [files, setFiles] = useState<File[]>([]);
-  const [results, setResults] = useState<Match[]>([]);
-  const [queue, setQueue] = useState<
-    {
-      name: string;
-      result?: Match;
-      status: "waiting" | "processing" | "completed" | "failed";
-      error?: string;
-    }[]
-  >([]);
+  const [queue,setQueue]=useState<Entry[]>([]);
+  const connection=useRef<AbortController|null>(null);
+  useEffect(()=>()=>connection.current?.abort(),[]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [dragging,setDragging]=useState(false);
+  const finished=queue.filter(item=>item.status==="completed"||item.status==="failed").length;
+  const pendingNotice=useRef(false);
+  useEffect(()=>{
+    if(busy) pendingNotice.current=true;
+    else if(visible) pendingNotice.current=false;
+    onProgress(busy ? finished+"/"+queue.length : pendingNotice.current && queue.length
+      ? (finished===queue.length?"Done":"Check") : "");
+  },[visible,busy,finished,queue.length,onProgress]);
   const addFiles=(incoming:File[])=>{
     if(busy)return;
-    const valid=incoming.filter(f=>/\.(pdf|docx)$/i.test(f.name)&&f.size<=10*1024*1024);
-    setFiles(current=>[...current,...valid.filter(f=>!current.some(c=>c.name===f.name&&c.size===f.size&&c.lastModified===f.lastModified))].slice(0,100));
-    setError(valid.length!==incoming.length?"Some files were skipped. Use PDF or DOCX files up to 10 MB.":files.length+valid.length>100?"Maximum 100 files per batch.":"");
+    const next=[...files], issues=new Set<string>();
+    for(const file of incoming){
+      const check=resumeSchema.safeParse(file);
+      if(!check.success){issues.add(check.error.issues[0].message);continue}
+      if(next.length>=100){issues.add("Maximum 100 files per batch.");break}
+      if(next.some(c=>c.name===file.name&&c.size===file.size&&c.lastModified===file.lastModified)){issues.add("Duplicate files skipped.");continue}
+      next.push(file);
+    }
+    setFiles(next);setError([...issues].join(" "));
   };
-  const analyze = async () => {
-    if (!selected || !files.length) return;
+  const analyze = async (retryIndex?:number) => {
+    const batch=retryIndex===undefined?files:[queue[retryIndex].file];
+    if(!selected || !batch.length || connection.current)return;
+    const controller=new AbortController();
+    connection.current=controller;
     setBusy(true);
     setError("");
-    setResults([]);
-    setQueue(files.map((file) => ({ name: file.name, status: "waiting" })));
+    setQueue(current=>retryIndex===undefined
+      ? batch.map(file=>({file,status:"uploading"}))
+      : current.map((item,i)=>i===retryIndex?{file:item.file,status:"uploading"}:item));
     try {
-      for (const [index, file] of files.entries()) {
-        setQueue((current) =>
-          current.map((item, itemIndex) =>
-            itemIndex === index ? { ...item, status: "processing" } : item,
-          ),
-        );
-        try {
-          const result = await api.matchResume(selected, file);
-          setResults((current) => [...current, result]);
-          setQueue((current) =>
-            current.map((item, itemIndex) =>
-              itemIndex === index
-                ? { ...item, status: "completed", result }
-                : item,
-            ),
-          );
-          await onCandidatesChanged().catch(() =>
-            setError("Results saved. Refresh Candidates to reload the list."),
-          );
-        } catch (fileError) {
-          setQueue((current) =>
-            current.map((item, itemIndex) =>
-              itemIndex === index
-                ? {
-                    ...item,
-                    status: "failed",
-                    error:
-                      fileError instanceof Error
-                        ? fileError.message
-                        : "Could not analyze this resume",
-                  }
-                : item,
-            ),
-          );
+      await followBatch(selected,batch,controller.signal,(index,event)=>{
+        if(controller.signal.aborted)return;
+        if(event.status==="completed" && event.result?.candidate.stage==="shortlisted"){
+          onSaved(event.result.candidate);
         }
-      }
+        setQueue(current=>current.map((item,i)=>i===(retryIndex??index)?{...item,...event}:item));
+      });
+      setFiles([]);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Resume analysis failed");
+      if(controller.signal.aborted)return;
+      const message=e instanceof Error?e.message:"Lost connection to the server.";
+      setError(message);
+      setQueue(current=>current.map(item=>item.status==="completed"||item.status==="failed"?item:{...item,status:"interrupted",error:message}));
     } finally {
-      setBusy(false);
+      connection.current=null;
+      if(!controller.signal.aborted){
+        setBusy(false);
+        void onCandidatesChanged().catch(()=>setError("Refresh Candidates to see the latest shortlist."));
+      }
     }
   };
   return (
@@ -654,110 +702,42 @@ function Matching({
           title="Match a resume to a job"
         />
         <JobPicker jobs={jobs} value={selected} disabled={busy} choose={id=>{
-          if(id!==selected){setSelected(id);setResults([]);setQueue([])}
+          if(id!==selected){setSelected(id);setQueue([])}
         }}/>
       </div>
-      <div className="resume-intake">
-        <div className="intake-heading"><span className="step-badge">01</span><div><h4>Add candidate resumes</h4><p>Upload a batch, review each match, then build your shortlist.</p></div><span className="intake-limit">Up to 100 files</span></div>
+      {!busy && queue.length>0 && <button className="preview-button" onClick={()=>{setQueue([]);setError("")}}>Match another batch</button>}
+      {!busy && !queue.length && <div className="resume-intake">
+        <div className="intake-heading"><span className="step-badge">01</span><div><h4>Add candidate resumes<sup aria-hidden="true">*</sup></h4><p>Upload a batch, review each match, then build your shortlist.</p></div><span className="intake-limit">Up to 100 files</span></div>
         <label className={"resume-dropzone"+(dragging?" is-dragging":"")+(busy?" is-busy":"")}
           onDragOver={e=>{e.preventDefault();if(!busy)setDragging(true)}}
           onDragLeave={()=>setDragging(false)}
           onDrop={e=>{e.preventDefault();setDragging(false);addFiles(Array.from(e.dataTransfer.files))}}>
-          <input aria-label="Choose resumes" type="file" accept=".pdf,.docx" multiple disabled={busy} onChange={e=>{addFiles(Array.from(e.target.files||[]));e.target.value=""}}/>
+          <input required aria-label="Choose resumes" type="file" accept=".pdf,.docx" multiple disabled={busy} onChange={e=>{addFiles(Array.from(e.target.files||[]));e.target.value=""}}/>
           <span className="upload-icon"><FileSearch size={28}/></span>
           <strong>Drop resumes here</strong>
           <span className="drop-hint">or <b>browse files</b> on your computer</span>
           <span className="format-labels"><span>PDF</span><span>DOCX</span><small>10 MB per file</small></span>
         </label>
         {files.length>0&&<div className="selected-resumes"><div className="selected-heading"><strong>{files.length} resumes ready</strong><button disabled={busy} onClick={()=>setFiles([])}>Clear all</button></div><ul>{files.map((file,index)=><li key={index}><FileSearch size={17}/><span title={file.name}>{file.name}</span><small>{(file.size/1024/1024).toFixed(2)} MB</small><button disabled={busy} aria-label={"Remove "+file.name} onClick={()=>setFiles(current=>current.filter((_,i)=>i!==index))}><X size={16}/></button></li>)}</ul></div>}
-        <div className="intake-footer"><div><strong>{busy?"Analysis in progress":!selected?"Choose a role to continue":!files.length?"Add resumes to get started":"Ready to analyze"}</strong><p>{busy?"Each result appears below as soon as it is ready.":"Each resume is compared with your selected job requirements."}</p></div><button className="analyze-button" aria-label={busy?"Analyzing resumes":"Analyze resumes"} disabled={busy||!files.length||!selected} onClick={analyze}>{busy?<span className="action-spinner" aria-hidden="true"/>:files.length?"Analyze "+files.length+" resume"+(files.length===1?"":"s")+" →":"Analyze resumes →"}</button></div>
-      </div>
+        <div className="intake-footer"><div><strong>{!selected?"Choose a role to continue":!files.length?"Add resumes to get started":"Ready to match"}</strong><p>Each resume will update as it is processed.</p></div><button className="analyze-button" disabled={!files.length||!selected} onClick={()=>analyze()}>Start matching →</button></div>
+      </div>}
       {error && (
         <div role="alert" className="error-banner">
           {error}
         </div>
       )}
-      <div className="match-results" aria-live="polite">
-        {queue.map((item, index) => {
-          const result = results.find(
-            (r) => r.candidate.id === item.result?.candidate.id,
-          );
-          return (
-            <div key={index} className="resume-slot">
-              {result ? (
-                <MatchCard
-                  result={result}
-                  onShortlisted={async () => {
-                    const saved=await api.matchResume(selected,files[index],true);
-                    setQueue(q=>q.map((entry,i)=>i===index?{...entry,result:{...result,candidate:saved.candidate}}:entry));
-                    setResults((current) =>
-                      current.map((r) =>
-                        r.candidate.id === result.candidate.id
-                          ? {
-                              ...r,
-                              candidate: {
-                                ...saved.candidate,
-                              },
-                            }
-                          : r,
-                      ),
-                    );
-                    await onCandidatesChanged();
-                  }}
-                />
-              ) : (
-                <div
-                  className="match-result pending-result"
-                  aria-busy={item.status === "processing"}
-                >
-                  <div className="result-score pending-score">
-                    {item.status === "failed" ? "!" : "…"}
-                    <small>
-                      {item.status === "processing"
-                        ? "Processing"
-                        : item.status === "failed"
-                          ? "Failed"
-                          : "Queued"}
-                    </small>
-                  </div>
-                  <div className="match-body">
-                    <div className="match-card-head">
-                      <div>
-                        <p className="eyebrow">RESUME ANALYSIS</p>
-                        <h3>{item.name}</h3>
-                      </div>
-                      <button disabled className="shortlisted-button">
-                        Awaiting result
-                      </button>
-                    </div>
-                    {item.status === "failed" ? (
-                      <p role="alert" className="error-banner">
-                        {item.error}
-                      </p>
-                    ) : (
-                      <>
-                        <p className="result-copy">
-                          {item.status === "processing"
-                            ? "Reading this resume and checking the job requirements…"
-                            : "This resume will be analyzed when its turn arrives."}
-                        </p>
-                        <div
-                          className={
-                            "result-skeleton " +
-                            (item.status === "processing" ? "active" : "")
-                          }
-                        >
-                          <span />
-                          <span />
-                          <span />
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-          );
+      {queue.length>0 && <BatchProgress items={queue}/>}
+      <div className="match-results">
+        {queue.map((item,index)=>{
+          const result=item.result;
+          return <div key={index} className="resume-slot">
+            {result?<MatchCard result={result} onShortlisted={async()=>{
+              const saved=await api.matchResume(selected,item.file,true);
+              setQueue(current=>current.map(entry=>entry.result===result?{...entry,result:{...result,candidate:saved.candidate}}:entry));
+              await onCandidatesChanged();
+            }}/>:<ProgressCard item={item} retry={!busy && item.status==="failed"?()=>analyze(index):undefined}/>}
+            {result && <StepHistory item={item}/>}
+          </div>
         })}
       </div>
       {!queue.length && !error && (
@@ -776,12 +756,12 @@ function MatchCard({
   return (
     <div className="match-result">
       <div className="result-score">
-        {result.score}%<small>match</small>
+        {result.local_review && !result.matched_skills.length && !result.missing_skills.length ? "—" : result.score+"%"}<small>{result.local_review?"keywords":"match"}</small>
       </div>
       <div className="match-body">
         <div className="match-card-head">
           <div>
-            <p className="eyebrow">CANDIDATE MATCH</p>
+            <p className="eyebrow">{result.local_review?"Local keyword review":"AI evidence review"}</p>
             <h3>{result.candidate.name}</h3>
           </div>
           <button
@@ -799,7 +779,7 @@ function MatchCard({
             }}
           >
             {result.candidate.stage === "shortlisted"
-              ? "Shortlisted"
+              ? (result.auto_shortlisted ? "Auto-shortlisted" : "Shortlisted")
               : "Shortlist candidate"}
           </button>
         </div>
@@ -821,9 +801,14 @@ function MatchCard({
           Preview candidate
         </button>
         <p className="result-copy">{result.explanation}</p>
+        {(result.question || Object.keys(result.evidence || {}).length>0) && <details className="cv-history">
+          <summary>{result.local_review?"View keyword mentions":"CV evidence and AI interview question"}</summary>
+          {Object.entries(result.evidence || {}).map(([skill,quote])=><p key={skill}><strong>{skill}</strong> · “{quote}”</p>)}
+          {result.question && <p><strong>Suggested question</strong> · {result.question}</p>}
+        </details>}
         <div className="result-columns">
           <div>
-            <b>Matched skills</b>
+            <b>{result.local_review?"Keyword mentions":"Matched skills"}</b>
             <div className="chips">
               {result.matched_skills.length ? (
                 result.matched_skills.map((s) => (
@@ -862,55 +847,38 @@ function CreateJob({
   onClose: () => void;
   onCreated: (job: Job) => void;
 }) {
-  const [title, setTitle] = useState("");
-  const [skills, setSkills] = useState<string[]>([]);
-  const [description, setDescription] = useState("");
-  const [busy,setBusy]=useState(false);
-  const [error,setError]=useState("");
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if(busy)return;
-    setBusy(true);
-    setError("");
-    try {
-    onCreated(
-      await api.createJob({
-        title,
-        department: "Engineering",
-        description,
-        required_skills: skills,
-      }),
-    );
-    } catch(error){setError(error instanceof Error?error.message:"Unable to save");} finally{setBusy(false)}
-  };
+  const {register,control,handleSubmit,setError,formState:{errors,isSubmitting:busy}}=useForm({
+    resolver:zodResolver(jobSchema),mode:"onTouched",defaultValues:{title:"",description:"",required_skills:[]}
+  });
+  const submit=handleSubmit(async data=>{
+    try{onCreated(await api.createJob({...data,department:"Engineering"}))}
+    catch(error){setError("root",{message:error instanceof Error?error.message:"Could not create opening."})}
+  });
   return (
-    <div className="modal-backdrop">
-      <form className="modal" aria-busy={busy} onSubmit={submit}>
+    <dialog className="opening-dialog" aria-label="Create a job" ref={node=>{if(node&&!node.open)node.showModal()}} onCancel={e=>{e.preventDefault();if(!busy)onClose()}}>
+      <form noValidate className="modal" aria-busy={busy} onSubmit={submit}>
         <div className="modal-head">
           <div>
             <p className="eyebrow">NEW OPENING</p>
             <h3>Create a job</h3>
           </div>
-          <button type="button" className="icon-button" disabled={busy} onClick={onClose}>
+          <button type="button" className="icon-button" aria-label="Close job form" disabled={busy} onClick={onClose}>
             <X size={18} />
           </button>
         </div>
-        <label>
-          Job title
-          <input
-            required
-            disabled={busy}
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Senior Backend Engineer"
-          />
+        <div className="dialog-body">
+        <label>Job title<sup aria-hidden="true">*</sup>
+          <input required {...register("title")} autoFocus disabled={busy} aria-invalid={!!errors.title} placeholder="Senior Backend Engineer"/>
+          {errors.title&&<span role="alert" className="field-error">{errors.title.message}</span>}
         </label>
-        <SkillSelect value={skills} onChange={setSkills} disabled={busy}/>
-        <label>
-          Job description
-          <RichDescriptionEditor value={description} onChange={setDescription} disabled={busy}/>
-        </label>
-        {error && <p className="error-banner" role="alert">{error}</p>}
+        <Controller name="required_skills" control={control} render={({field})=><SkillSelect value={field.value} onChange={field.onChange} disabled={busy}/>}/>
+        {errors.required_skills&&<span role="alert" className="field-error">{errors.required_skills.message}</span>}
+        <div className="description-field">Job description<sup aria-hidden="true">*</sup>
+          <Controller name="description" control={control} render={({field})=><RichDescriptionEditor value={field.value} onChange={field.onChange} disabled={busy}/>}/>
+        </div>
+        {errors.description&&<span role="alert" className="field-error">{errors.description.message}</span>}
+        {errors.root&&<p className="error-banner" role="alert">{errors.root.message}</p>}
+        </div>
         <div className="modal-actions">
           <button type="button" className="quiet" disabled={busy} onClick={onClose}>
             Cancel
@@ -918,7 +886,7 @@ function CreateJob({
           <button className="primary" disabled={busy}>{busy ? <span className="action-spinner" aria-label="Creating opening" /> : "Create opening"}</button>
         </div>
       </form>
-    </div>
+    </dialog>
   );
 }
 function EmptyState({ text, onClick }: { text: string; onClick?: () => void }) {
@@ -946,6 +914,6 @@ function EmptyView({ title }: { title: string }) {
 
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <Gate render={(email,name) => <App email={email} name={name} />} />
+    <Gate render={(email,name) => <App key={email} email={email} name={name} />} />
   </React.StrictMode>,
 );

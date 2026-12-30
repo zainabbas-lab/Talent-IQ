@@ -1,0 +1,121 @@
+main.access {
+  --ink:#071e4b;--secondary:#253d69;--sheet:#edf3ffbb;--field:#ffffffa1;
+  position:relative;display:flex;align-items:center;justify-content:flex-end;
+  min-height:100dvh;padding:clamp(74px,11vh,114px) 4vw 4vh;
+  background:#dbeaff url("./purelogics-office.png") center/100% 100% no-repeat;
+  color:var(--ink);font:15px/1.35 "DM Sans",Arial,sans-serif;
+}
+.access:has([data-night=true]) {
+  --ink:white;--secondary:#d5e4ff;--field:#122e56cc;--sheet:#061938d9;
+  background-color:#36496b;background-blend-mode:multiply;
+}
+.pl-word {font:bold 1em/1 Arial,sans-serif;letter-spacing:-.055em;color:inherit}
+.pl-word span {color:#0756ae}
+.pl-word em {color:#238950;font-style:normal}
+.access:has([data-night=true]) .pl-word span {color:#81c0ff}
+.access:has([data-night=true]) .pl-word em {color:#74e3a5}
+.pl-head {position:absolute;top:4vh;left:5.4vw;right:4vw;display:flex;align-items:center;gap:22px;z-index:2}
+.pl-head .pl-word {font-size:clamp(28px,2.8vw,48px);margin-right:auto}
+.pl-head details {position:relative;border-right:1px solid;padding-right:22px}
+.pl-head summary,.access .pl-switch button,.access .pl-trust,.pl-head button {display:flex;align-items:center;justify-content:center;gap:9px;cursor:pointer;font-weight:600;color:inherit}
+.pl-head summary::-webkit-details-marker {display:none}
+.pl-head details p {position:absolute;right:0;top:100%;background:var(--field);backdrop-filter:blur(26px);width:min(300px,74vw);padding:18px;border-radius:16px;box-shadow:0 10px 40px #071e4b25}
+.pl-head button {background:#2067df21;border-radius:24px;padding:8px 15px}
+.pl-intro {position:absolute;left:5.4vw;top:24%;font-size:3vw;font-weight:700;letter-spacing:-.04em;line-height:1.05}
+.pl-intro .pl-word {font-size:4.8vw}
+.pl-intro h2 {color:var(--secondary);font:600 1.48vw/1.2 "DM Sans",Arial,sans-serif;letter-spacing:-.04em;margin:1.4vw 0}
+.pl-intro p {border-left:4px solid #1467ff;padding-left:1.15vw;margin:1.8vw 0 2.2vw;font-size:1.15vw;line-height:1.35;letter-spacing:0;font-weight:500}
+.pl-intro>div {display:flex;align-items:center;gap:1vw;margin:1vw 0;font-size:1.12vw;letter-spacing:-.02em}
+.pl-intro svg {width:3.35vw;height:3.35vw;padding:.72vw;color:#1163ed;border:1px solid #afccff;border-radius:25%;background:#dae9ffbb}
+.access .pl-intro small {display:block;float:none;font-size:.9vw;font-weight:500;margin-top:5px;color:var(--secondary);max-width:14vw;line-height:1.2}
+.access .pl-intro footer {margin-top:2.3vw}
+.access:has(.signup) section {padding-block:20px}
+.access .signup {gap:10px}
+.access .signup .entry {height:43px}
+@media(max-height:860px){.access:has(.signup) .pl-trust{display:none}}
+@media(min-height:801px){
+  .access:has(.login) section {min-height:min(82vh,780px);display:flex;flex-direction:column;justify-content:space-evenly}
+  .access .login {gap:21px}
+  .access .login .enter {height:53px}
+}
+.pl-intro footer {width:max-content;margin:3.2vw 0 0 .6vw;font:italic bold 1.5vw/1.15 Georgia,serif;transform:rotate(-9deg);border-bottom:3px solid #1467ff;padding:0 0 .7vw}
+main.access section {
+  width:clamp(422px,36.5vw,610px);padding:clamp(24px,2.4vw,42px);
+  background:var(--sheet);border:1px solid #ffffffda;border-radius:26px;
+  box-shadow:0 18px 48px #10449132,inset 0 0 24px #ffffff36;
+  backdrop-filter:blur(24px);min-width:0;
+}
+.pl-card-brand {text-align:center;color:var(--secondary);font-size:clamp(14px,1.16vw,20px);font-weight:600}
+.pl-card-brand .pl-word {font-size:clamp(34px,3vw,50px);color:var(--ink)}
+.pl-card-brand div {margin-top:8px}
+.pl-switch {display:flex;padding:3px;gap:4px;background:#c0d5fc30;border:1px solid #ffffff70;box-shadow:inset 0 1px 4px #194c9826;border-radius:40px}
+.access .pl-switch button {flex:1;padding:12px 0;border-radius:40px;font-size:16px}
+.pl-switch svg {width:20px;height:20px;fill:currentColor}
+.access .pl-switch [aria-pressed=true],.access .enter {background:linear-gradient(110deg,#062e71,#034bb4);color:white;border-radius:40px;box-shadow:inset 0 2px 6px #478aff66,0 4px 10px #174fc526}
+.pl-card-brand,.pl-switch {margin-bottom:clamp(16px,2.4vh,28px)}
+.access form h1 {font:700 clamp(29px,2.25vw,40px)/1.15 "DM Sans",Arial,sans-serif;letter-spacing:-.045em;color:inherit;margin:0}
+.access form p {margin:7px 0 19px;color:var(--secondary);font-size:clamp(15px,1.17vw,20px)}
+.access fieldset {gap:15px;grid-template-columns:minmax(0,1fr)}
+.access fieldset > :is(label,.password-row) + :is(label,.password-row) {margin-top:clamp(3px,calc(2vh - 9px),6px)}
+.access fieldset label {font-size:clamp(14px,1vw,17px)}
+.access fieldset .entry {background:var(--field);color:inherit;border-color:#9cbef666;border-radius:14px}
+.access .entry input {height:100%;color:inherit}
+main.access .entry input::placeholder {color:var(--secondary)!important;opacity:.78}
+.access .entry:has([aria-invalid=true]) {border-color:#c33248}
+.access .password-row {position:relative}
+.access .recover {position:absolute;right:0;top:0;margin:0}
+.access .pl-trust {font-size:12px;background:#93bdff40;border-radius:36px;padding:11px;text-align:center;cursor:default}
+.access .alternate,.access small {color:var(--secondary)}
+.access .notice {background:var(--field);padding:10px;border-radius:10px}
+.access .problem,.access .field-error {color:#a52336}
+.access .problem button {display:block}
+.access:has([data-night=true]) :is(.recover,.alternate button,.problem button,.policies a){color:#a5d1ff}
+.access:has([data-night=true]) :is(.problem,.field-error,sup){color:#ffbcc8}
+.access button:focus-visible,.access summary:focus-visible {outline:3px solid #478aff;outline-offset:3px}
+.access .policies {display:flex;justify-content:center;gap:16px}
+@media(prefers-reduced-motion:no-preference){
+  .access form {animation:pl-enter .22s ease-out}
+  @keyframes pl-enter {from{opacity:0;transform:translateY(5px)}}
+}
+@media(min-width:901px) and (max-aspect-ratio:3/2){
+  main.access {background-size:cover;background-position:45% top}
+  .pl-intro {text-shadow:0 0 12px white}
+  main.access::before {content:"";position:absolute;inset:0;background:linear-gradient(90deg,#eaf1ffef,transparent 48%)}
+  main.access:has([data-night=true])::before {background:linear-gradient(90deg,#071e4bd9,transparent 48%)}
+}
+@media(max-width:900px){
+  main.access {justify-content:center;background-size:cover;background-position:44% top;padding:90px 14px 22px}
+  .pl-intro {display:none}
+  .pl-head {top:22px;gap:10px}
+  .pl-head details {padding-right:10px}
+  .pl-head summary {font-size:13px}
+  .pl-head button {padding:6px 10px}
+  main.access section {width:min(100%,460px)}
+}
+@media(max-width:480px),(max-height:800px){
+  main.access {padding-block:72px 14px}
+  .pl-head {top:16px}
+  .pl-head .pl-word {font-size:24px}
+  main.access section {padding:19px}
+  .access fieldset {gap:11px}
+  .access fieldset .entry {height:43px;margin-top:4px}
+  .access .entry input {font-size:16px}
+  .access .enter {height:44px}
+  .pl-card-brand,.pl-switch {margin-bottom:13px}
+  .pl-card-brand div {margin-top:4px}
+  .access .pl-switch button {padding:8px 0}
+  .access form p {margin:5px 0 12px;font-size:14px}
+  .access small {font-size:11px}
+  .access .pl-trust {font-size:11px;padding:8px}
+}
+@media(max-height:740px){
+  .access:has(.signup) :is(.pl-card-brand,.pl-trust){display:none}
+}
+@media(max-height:630px){
+  .access .pl-card-brand,.access .pl-trust,.access form p,.pl-intro footer {display:none}
+  .access form h1 {font-size:23px;margin-bottom:10px}
+  .access fieldset {gap:7px}
+  main.access section,main.access:has(.signup) section {padding:13px}
+  .access fieldset .entry {height:38px}
+}
+@media(min-aspect-ratio:2/1){.pl-intro{top:16%;zoom:.78}.pl-intro footer{display:none}}
