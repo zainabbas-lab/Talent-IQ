@@ -2,6 +2,7 @@ import { confirmAction, previewDetails } from "./dialogs";
 import { followBatch, Entry } from "./matching/live";
 import { BatchProgress, ProgressCard, StepHistory } from "./matching/Progress";
 import { Gate, Account } from "./account";
+import {PublicApplication, JobApplications} from "./applications/Applications";
 import {Skeleton} from "./Skeleton";
 import { request } from "./api";
 import {BrandMark} from "./BrandMark";
@@ -40,10 +41,12 @@ import "./workspace.css";
 import "./forms.css";
 import "./auth-layout.css";
 import "./responsive.css";
+import { ListingHeader } from "./ListingHeader";
 import {useForm,Controller} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
 import {jobSchema,resumeSchema,sanitize} from "./validation";
 import Dashboard, {WorkspaceTools} from "./Dashboard";
+import "./modal-system.css";
 
 type View =
   "Overview" | "Jobs" | "Candidates" | "Matching" | "History" | "Settings";
@@ -61,6 +64,7 @@ function sectionHash(view: View) {
 }
 
 function readSection(): View {
+  if (location.hash.startsWith("#/jobs/")) return "Jobs";
   return nav.find(([label]) => sectionHash(label) === location.hash)?.[0] ?? "Overview";
 }
 
@@ -91,7 +95,7 @@ function App({ email,name }: { email: string,name:string }) {
         return;
       }
       const next = readSection();
-      if (location.hash !== sectionHash(next)) {
+      if (location.hash !== sectionHash(next) && !location.hash.startsWith("#/jobs/")) {
         history.replaceState(history.state, "", sectionHash(next));
       }
       selectView(next);
@@ -119,7 +123,8 @@ function App({ email,name }: { email: string,name:string }) {
     const timer=window.setInterval(()=>{if(!document.hidden)void refresh(true)},30000);
     const focus=()=>void refresh(true);
     window.addEventListener("focus",focus);
-    return ()=>{clearInterval(timer);window.removeEventListener("focus",focus)};
+    window.addEventListener("applications-updated",focus);
+    return ()=>{clearInterval(timer);window.removeEventListener("focus",focus);window.removeEventListener("applications-updated",focus)};
   }, []);
   useEffect(()=>{
     if(!showAccountMenu)return;
@@ -189,23 +194,13 @@ function App({ email,name }: { email: string,name:string }) {
         </div>
       </aside>
       <main className="main-content">
-        {view!=="Overview" && <header className="hello section-title">
-          <div><h1>{view}</h1><p>{{
-            Jobs:"Manage your openings and review role requirements.",
-            Candidates:"Track your shortlist, interviews and hiring decisions.",
-            Matching:"Compare resumes against a job and shortlist candidates.",
-            History:"Review recent activity in your workspace.",
-            Settings:"Manage your account and signed-in devices."
-          }[view]}</p></div>
-          {view==="Candidates" && <button className="primary" onClick={()=>setView("Matching")}><FileSearch size={18}/>Match resumes</button>}
-        </header>}
         {error && (
           <div className="error-banner">
             {error} <button onClick={() => refresh()}>Retry</button>
           </div>
         )}
         {loading && view !== "History" && view !== "Settings" ? <Skeleton page={view}/> : view === "Overview" ? (
-          error ? null : <Dashboard email={email} jobs={jobs} candidates={candidates} onNavigate={setView} />
+          error ? null : <><WorkspaceTools email={email} name={name} jobs={jobs} candidates={candidates} onNavigate={setView}/><Dashboard email={email} name={name} jobs={jobs} candidates={candidates} onNavigate={setView}/></>
         ) : view === "Jobs" ? (
           <Jobs
             remove={(id) => setJobs((list) => list.filter((j) => j.id !== id))}
@@ -213,7 +208,7 @@ function App({ email,name }: { email: string,name:string }) {
             onCreate={() => setShowCreate(true)}
           />
         ) : view === "Candidates" ? (
-          <Candidates
+          <Candidates onMatch={() => setView("Matching")}
             candidates={candidates}
             onChanged={refreshCandidates}
           />
@@ -270,6 +265,7 @@ function JobRow({
         <strong>{job.title}</strong>
         <small>
           {job.department} · {job.required_skills.length} required skills
+          {onOpen && ` · ${job.application_count ?? 0} applications`}
         </small>
       </div>
       <span className={`status ${job.status}`}>{job.status}</span>
@@ -316,15 +312,13 @@ function Jobs({
   remove: (id: string) => void;
   onCreate: () => void;
 }) {
-  const [selectedJob, setSelectedJob] = useState<Job | null>(null);
+  const [selectedJob, setSelectedJob] = useState<Job | null>(()=>jobs.find(j=>location.hash===`#/jobs/${j.id}`)||null);
+  useEffect(()=>{const sync=()=>setSelectedJob(jobs.find(j=>location.hash===`#/jobs/${j.id}`)||null);sync();window.addEventListener("hashchange",sync);return()=>window.removeEventListener("hashchange",sync)},[jobs]);
+  if (selectedJob) return <JobApplications key={selectedJob.id} job={selectedJob} onBack={()=>{location.hash="#/jobs";setSelectedJob(null)}}/>;
   return (
-    <section className="panel page-panel">
-      <div className="panel-heading">
-        <PanelTitle eyebrow="JOB OPENINGS" title="Your recruitment pipeline" />
-        <button className="primary small" onClick={onCreate}>
-          <Plus size={15} /> New job
-        </button>
-      </div>
+    <section className="panel page-panel listing-page">
+      <ListingHeader title="Job openings" description="Create roles, share application links and review applicants." section="All openings" count={jobs.length}
+        action={<button className="primary" onClick={onCreate}><Plus size={16}/> New job</button>} />
       {jobs.length === 0 ? (
         <EmptyState
           text="No job openings yet. Create your first role to start matching candidates."
@@ -334,50 +328,11 @@ function Jobs({
         jobs.map((job) => (
           <JobRow
             remove={remove}
-            onOpen={setSelectedJob}
+            onOpen={job=>{location.hash=`#/jobs/${job.id}`;setSelectedJob(job)}}
             job={job}
             key={job.id}
           />
         ))
-      )}
-      {selectedJob && (
-        <div className="modal-backdrop">
-          <div className="job-detail">
-            <div className="modal-head">
-              <div>
-                <p className="eyebrow">JOB DESCRIPTION</p>
-                <h2>{selectedJob.title}</h2>
-                <p>
-                  {selectedJob.department} · {selectedJob.status}
-                </p>
-              </div>
-              <button
-                className="icon-button"
-                onClick={() => setSelectedJob(null)}
-              >
-                ×
-              </button>
-            </div>
-            <div className="dialog-body">
-            <h4>Required skills</h4>
-            <div className="chips">
-              {selectedJob.required_skills.length ? (
-                selectedJob.required_skills.map((skill) => (
-                  <span className="chip good" key={skill}>
-                    {skill}
-                  </span>
-                ))
-              ) : (
-                <small>No structured skills added</small>
-              )}
-            </div>
-            <h4>Description</h4>
-            {selectedJob.description ? (
-              <div className="job-description rich-content" dangerouslySetInnerHTML={{ __html: safeRichText(selectedJob.description) }} />
-            ) : <p className="job-description">No description was provided for this job.</p>}
-            </div>
-          </div>
-        </div>
       )}
     </section>
   );
@@ -407,9 +362,9 @@ function RichDescriptionEditor({ value, onChange, disabled }: { value: string; o
   </div>;
 }
 function Candidates({
-  candidates,
-  onChanged,
+  candidates, onChanged, onMatch,
 }: {
+  onMatch: () => void;
   candidates: Candidate[];
   onChanged: () => Promise<void>;
 }) {
@@ -417,20 +372,9 @@ function Candidates({
   const [selected, setSelected] = useState<Candidate | null>(null);
   const visible = candidates.filter((candidate) => candidate.stage === stage);
   return (
-    <section className="panel page-panel">
-      <div className="panel-heading candidate-heading">
-        <PanelTitle
-          eyebrow="CANDIDATE PIPELINE"
-          title={
-            stage === "shortlisted"
-              ? "Shortlisted candidates"
-              : stage === "interview"
-                ? "Interview candidates"
-                : stage === "withdrawn" ? "Withdrawn candidates" : "Hired candidates"
-          }
-        />
-        <span className="count-pill">{visible.length} candidates</span>
-      </div>
+    <section className="panel page-panel listing-page">
+      <ListingHeader title="Candidates" description="Track shortlisted candidates, interviews and hiring decisions." section="Hiring pipeline" count={candidates.length}
+        action={<button className="primary" onClick={onMatch}><FileSearch size={18}/> Match resumes</button>} />
       <div className="stage-tabs">
         {(["shortlisted", "interview", "hired", "withdrawn"] as const).map((value) => (
           <button
@@ -454,7 +398,7 @@ function Candidates({
       </div>
       {visible.length === 0 ? (
         <EmptyState
-          text={`No ${stage} candidates yet. Move candidates here from their profile when ready.`}
+          text={stage === "shortlisted" ? "No shortlisted candidates yet. Match resumes to start your shortlist." : `No candidates in the ${stage} stage.`}
         />
       ) : (
         visible.map((c) => (
@@ -510,8 +454,8 @@ function CandidateProfile({
     });
   };
   return (
-    <div className="modal-backdrop">
-      <div className="candidate-profile">
+    <div className="modal-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)onClose()}}>
+      <div className="candidate-profile" role="dialog" aria-modal="true" aria-label="Candidate profile">
         <div className="profile-header">
           <div className="avatar large">{candidate.name[0]}</div>
           <div>
@@ -520,9 +464,6 @@ function CandidateProfile({
             {candidate.headline && candidate.headline !== "Resume uploaded for analysis" && <p>{candidate.headline}</p>}
             {candidate.job_title && <span className="candidate-role-tag profile-role-tag">{candidate.job_title}</span>}
           </div>
-          <button className="icon-button" aria-label="Close candidate profile" onClick={onClose}>
-            <X size={18}/>
-          </button>
         </div>
         <div className="dialog-body">
         <div className="profile-grid">
@@ -696,12 +637,9 @@ function Matching({
     }
   };
   return (
-    <section className="panel page-panel">
+    <section className="panel page-panel listing-page">
+      <ListingHeader title="Resume matching" description="Compare candidate resumes against the requirements of an opening." section="Job opening" count={jobs.length}/>
       <div className="panel-heading">
-        <PanelTitle
-          eyebrow="RESUME INTELLIGENCE"
-          title="Match a resume to a job"
-        />
         <JobPicker jobs={jobs} value={selected} disabled={busy} choose={id=>{
           if(id!==selected){setSelected(id);setQueue([])}
         }}/>
@@ -856,16 +794,13 @@ function CreateJob({
     catch(error){setError("root",{message:error instanceof Error?error.message:"Could not create opening."})}
   });
   return (
-    <dialog className="opening-dialog" aria-label="Create a job" ref={node=>{if(node&&!node.open)node.showModal()}} onCancel={e=>{e.preventDefault();if(!busy)onClose()}}>
+    <dialog className="opening-dialog" aria-label="Create a job" ref={node=>{if(node&&!node.open)node.showModal()}} onCancel={e=>{e.preventDefault();if(!busy)onClose()}} onMouseDown={event=>{if(event.target===event.currentTarget&&!busy)onClose()}}>
       <form noValidate className="modal" aria-busy={busy} onSubmit={submit}>
         <div className="modal-head">
           <div>
             <p className="eyebrow">NEW OPENING</p>
             <h3>Create a job</h3>
           </div>
-          <button type="button" className="icon-button" aria-label="Close job form" disabled={busy} onClick={onClose}>
-            <X size={18} />
-          </button>
         </div>
         <div className="dialog-body">
         <label>Job title<sup aria-hidden="true">*</sup>
@@ -915,6 +850,6 @@ function EmptyView({ title }: { title: string }) {
 
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <Gate render={(email,name) => <App key={email} email={email} name={name} />} />
+    {location.pathname.startsWith("/careers/") ? <PublicApplication jobId={location.pathname.split("/")[2]}/> : <Gate render={(email,name) => <App key={email} email={email} name={name} />} />}
   </React.StrictMode>,
 );

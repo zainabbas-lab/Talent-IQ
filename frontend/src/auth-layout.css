@@ -20,13 +20,13 @@ main.access {
 .pl-head summary,.access .pl-switch button,.access .pl-trust,.pl-head button {display:flex;align-items:center;justify-content:center;gap:9px;cursor:pointer;font-weight:600;color:inherit}
 .pl-head summary::-webkit-details-marker {display:none}
 .pl-head details p {position:absolute;right:0;top:100%;background:var(--field);backdrop-filter:blur(26px);width:min(300px,74vw);padding:18px;border-radius:16px;box-shadow:0 10px 40px #071e4b25}
-.pl-head button {background:#2067df21;border-radius:24px;padding:8px 15px}
+.pl-head button {background:#153a7a21;border-radius:24px;padding:8px 15px}
 .pl-intro {position:absolute;left:5.4vw;top:24%;font-size:3vw;font-weight:700;letter-spacing:-.04em;line-height:1.05}
 .pl-intro .pl-word {font-size:4.8vw}
 .pl-intro h2 {color:var(--secondary);font:600 1.48vw/1.2 "DM Sans",Arial,sans-serif;letter-spacing:-.04em;margin:1.4vw 0}
-.pl-intro p {border-left:4px solid #1467ff;padding-left:1.15vw;margin:1.8vw 0 2.2vw;font-size:1.15vw;line-height:1.35;letter-spacing:0;font-weight:500}
+.pl-intro p {border-left:4px solid var(--brand);padding-left:1.15vw;margin:1.8vw 0 2.2vw;font-size:1.15vw;line-height:1.35;letter-spacing:0;font-weight:500}
 .pl-intro>div {display:flex;align-items:center;gap:1vw;margin:1vw 0;font-size:1.12vw;letter-spacing:-.02em}
-.pl-intro svg {width:3.35vw;height:3.35vw;padding:.72vw;color:#1163ed;border:1px solid #afccff;border-radius:25%;background:#dae9ffbb}
+.pl-intro svg {width:3.35vw;height:3.35vw;padding:.72vw;color:var(--brand);border:1px solid #afccff;border-radius:25%;background:#dae9ffbb}
 .access .pl-intro small {display:block;float:none;font-size:.9vw;font-weight:500;margin-top:5px;color:var(--secondary);max-width:14vw;line-height:1.2}
 .access .pl-intro footer {margin-top:2.3vw}
 .access:has(.signup) section {padding-block:20px}
@@ -38,7 +38,7 @@ main.access {
   .access .login {gap:21px}
   .access .login .enter {height:53px}
 }
-.pl-intro footer {width:max-content;margin:3.2vw 0 0 .6vw;font:italic bold 1.5vw/1.15 Georgia,serif;transform:rotate(-9deg);border-bottom:3px solid #1467ff;padding:0 0 .7vw}
+.pl-intro footer {width:max-content;margin:3.2vw 0 0 .6vw;font:italic bold 1.5vw/1.15 Georgia,serif;transform:rotate(-9deg);border-bottom:3px solid var(--brand);padding:0 0 .7vw}
 main.access section {
   width:clamp(422px,36.5vw,610px);padding:clamp(24px,2.4vw,42px);
   background:var(--sheet);border:1px solid #ffffffda;border-radius:26px;
@@ -51,7 +51,7 @@ main.access section {
 .pl-switch {display:flex;padding:3px;gap:4px;background:#c0d5fc30;border:1px solid #ffffff70;box-shadow:inset 0 1px 4px #194c9826;border-radius:40px}
 .access .pl-switch button {flex:1;padding:12px 0;border-radius:40px;font-size:16px}
 .pl-switch svg {width:20px;height:20px;fill:currentColor}
-.access .pl-switch [aria-pressed=true],.access .enter {background:linear-gradient(110deg,#062e71,#034bb4);color:white;border-radius:40px;box-shadow:inset 0 2px 6px #478aff66,0 4px 10px #174fc526}
+.access .pl-switch [aria-pressed=true],.access .enter {background:var(--brand-gradient);color:white;border-radius:40px;box-shadow:inset 0 2px 6px #153a7a66,0 4px 10px #153a7a26}
 .pl-card-brand,.pl-switch {margin-bottom:clamp(16px,2.4vh,28px)}
 .access form h1 {font:700 clamp(29px,2.25vw,40px)/1.15 "DM Sans",Arial,sans-serif;letter-spacing:-.045em;color:inherit;margin:0}
 .access form p {margin:7px 0 19px;color:var(--secondary);font-size:clamp(15px,1.17vw,20px)}
@@ -71,7 +71,7 @@ main.access .entry input::placeholder {color:var(--secondary)!important;opacity:
 .access .problem button {display:block}
 .access:has([data-night=true]) :is(.recover,.alternate button,.problem button,.policies a){color:#a5d1ff}
 .access:has([data-night=true]) :is(.problem,.field-error,sup){color:#ffbcc8}
-.access button:focus-visible,.access summary:focus-visible {outline:3px solid #478aff;outline-offset:3px}
+.access button:focus-visible,.access summary:focus-visible {outline:3px solid var(--brand);outline-offset:3px}
 .access .policies {display:flex;justify-content:center;gap:16px}
 @media(prefers-reduced-motion:no-preference){
   .access form {animation:pl-enter .22s ease-out}

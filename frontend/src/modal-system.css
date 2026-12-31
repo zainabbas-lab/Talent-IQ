@@ -1,0 +1,35 @@
+/* One modal presentation, loaded after all feature styles. */
+:root{--modal-header:var(--brand-gradient);--modal-padding:28px}
+body :is(dialog.action-dialog,dialog.opening-dialog,.candidate-profile,.application-dialog,.job-detail){padding:0;border:1px solid #d7e1f2;border-radius:18px;background:#fff;box-shadow:0 24px 80px #0e254333;max-height:90dvh;overflow:hidden;box-sizing:border-box}
+body dialog.action-dialog[open],body .candidate-profile,body .application-dialog{display:flex;flex-direction:column}
+body dialog.opening-dialog form.modal{padding:0;margin:0;border:0;border-radius:0;width:100%;box-shadow:none;display:flex;flex-direction:column;max-height:90dvh;overflow:hidden}
+body .home .candidate-profile .profile-header,body .home .job-detail .modal-head,body dialog.opening-dialog .modal-head,body dialog.action-dialog .modal-information-header,body .application-dialog>header{background:var(--modal-header);padding:26px var(--modal-padding);margin:0;border:0;border-radius:0;color:#fff;flex:none;max-height:32dvh;overflow:auto;box-sizing:border-box}
+body dialog.action-dialog .modal-information-header{position:relative;padding-right:80px}
+body .home .candidate-profile .profile-header :is(h2,h3),body .job-detail .modal-head :is(h2,h3),body dialog.opening-dialog .modal-head :is(h2,h3),body dialog.action-dialog .modal-information-header h2,body .application-dialog>header h2{color:#fff!important;font-size:24px;line-height:1.25;letter-spacing:-.4px;margin:7px 0 0;overflow-wrap:anywhere}
+body .home .candidate-profile .profile-header .profile-caption>span:first-child,body dialog.action-dialog .modal-information-header .eyebrow,body dialog.opening-dialog .modal-head .eyebrow,body .application-dialog>header .eyebrow{color:#c2d8fc!important;font-size:10px;font-weight:600;letter-spacing:1.2px;margin:0}
+body .home .candidate-profile .profile-header p{color:#c2d8fc!important}
+body .home .candidate-profile .profile-header .status,body .home .candidate-profile .profile-header .profile-role-tag{background:#dceaff;color:#173d7e;border:1px solid #bcd4fa;box-shadow:none}
+body .home .candidate-profile .profile-header .avatar.large{background:#dceaff;color:#2354a5;border:1px solid #bcd4fa}
+body :is(.modal-information-header,.modal-head,.profile-header)>button.icon-button,body .application-dialog>header>button{background:#fff;color:#173d7e;border:1px solid #d8e4fb;width:40px;height:40px;min-width:40px;min-height:40px;flex-shrink:0;border-radius:11px;display:grid;place-items:center;padding:0;box-shadow:none}
+body dialog.action-dialog .preview-close{position:absolute;right:var(--modal-padding);top:26px;float:none}
+body .home .candidate-profile .dialog-body,body .home .job-detail .dialog-body,body dialog.opening-dialog .dialog-body,body dialog.action-dialog .dialog-body,body dialog.preview-dialog>dl,body .application-dialog .application-dialog-body{padding:24px var(--modal-padding);margin:0;min-height:0;overflow:auto;overscroll-behavior:contain;flex:1 1 auto;background:#fff;box-sizing:border-box}
+body .home .candidate-profile .profile-grid{padding-top:0}
+body .home .candidate-profile .profile-footer,body dialog.opening-dialog .modal-actions,body dialog.action-dialog .dialog-actions,body .application-dialog>footer{margin:0;padding:20px var(--modal-padding);border-top:1px solid #dce5f4;background:#fafbfe;flex:none;display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap;box-sizing:border-box}
+body .home .candidate-profile .profile-footer>.danger,body .application-dialog>footer>.danger{margin:0 auto 0 0}
+body dialog.preview-dialog>dl>div{background:#f5f8fd;border:1px solid #e1e9f7;border-radius:12px;padding:16px;margin-bottom:12px}
+body dialog.preview-dialog dt{font-size:12px;font-weight:650;color:#3f5880;letter-spacing:0;text-transform:none}
+body dialog.preview-dialog dd{font-size:14px;font-weight:400;line-height:1.65;color:#1d3154;margin:7px 0 0}
+body .review-contact-grid small{font-weight:650;color:#536b91}
+body .review-contact-grid strong{font-weight:400}
+body :is(dialog.action-dialog,dialog.opening-dialog)::backdrop{background:#10295666;backdrop-filter:blur(4px)}
+body .modal-backdrop{background:#10295666;backdrop-filter:blur(4px)}
+body :is(dialog.action-dialog,dialog.opening-dialog,.candidate-profile,.application-dialog,.job-detail){scrollbar-width:none}
+body :is(dialog.action-dialog,dialog.opening-dialog,.candidate-profile,.application-dialog,.job-detail)::-webkit-scrollbar{display:none;width:0;height:0}
+body :is(dialog.action-dialog,dialog.opening-dialog,.candidate-profile,.application-dialog,.job-detail) :is(*, *::before, *::after){scrollbar-width:none}
+body :is(dialog.action-dialog,dialog.opening-dialog,.candidate-profile,.application-dialog,.job-detail) ::-webkit-scrollbar{width:0;height:0;display:none}
+body :is(dialog.action-dialog,dialog.opening-dialog,.candidate-profile,.application-dialog,.job-detail) ::-webkit-scrollbar-button{display:none;width:0;height:0}
+body dialog.action-dialog button.danger,body .application-dialog button.danger,body .candidate-profile button.danger{background:#c43c4b;color:#fff;border:1px solid #c43c4b;box-shadow:0 6px 14px rgba(196,60,75,.18)}
+body dialog.action-dialog button.danger:hover,body .application-dialog button.danger:hover,body .candidate-profile button.danger:hover{background:#a83240;border-color:#a83240;color:#fff;box-shadow:0 8px 18px rgba(168,50,64,.24)}
+body :is(.candidate-profile,.application-dialog,.action-dialog,.opening-dialog) button:focus-visible{outline:3px solid #9cbced;outline-offset:3px}
+body :is(dialog.action-dialog,dialog.opening-dialog) .icon-button,body .candidate-profile .icon-button,body .application-dialog>header>button{display:none}
+@media(max-width:620px){:root{--modal-padding:18px}body :is(dialog.action-dialog,dialog.opening-dialog,.candidate-profile,.application-dialog){width:calc(100vw - 24px);max-width:calc(100vw - 24px)}body .modal-backdrop{padding:12px}body .home .candidate-profile .profile-header{grid-template-columns:40px minmax(0,1fr) 40px;gap:10px}body .home .candidate-profile .profile-header .avatar.large{width:40px;height:40px}body .home .candidate-profile .profile-header h2,body dialog.action-dialog .modal-information-header h2,body dialog.opening-dialog .modal-head h3,body .application-dialog>header h2{font-size:20px}body .home .candidate-profile .profile-footer button{min-height:40px;padding:10px 12px;white-space:normal}}

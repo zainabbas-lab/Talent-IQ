@@ -22,7 +22,7 @@
 .sk-nav {display:grid;align-content:start;gap:12px}
 .reload-nav {display:grid;gap:8px;margin-top:26px}
 .reload-nav div {display:flex;align-items:center;gap:14px;padding:14px 12px;border-radius:12px;color:var(--navy);font-weight:600;font-size:15px}
-.reload-nav div:first-child {background:#dbe8ff;color:#1261ee}
+.reload-nav div:first-child {background:#dbe8ff;color:var(--brand)}
 .reload-nav span {width:20px;text-align:center;font-size:19px;color:#31538f}
 .sk-workspace .reload-account {display:flex;align-items:center;gap:10px;margin-top:auto!important;flex-shrink:0;border-top:1px solid var(--line);padding-top:16px;color:var(--navy)}
 .reload-account strong,.reload-account small {display:block;max-width:175px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

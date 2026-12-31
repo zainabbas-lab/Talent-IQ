@@ -10,6 +10,7 @@ export type Job = {
   status: JobStatus;
   created_at: string;
   candidate_count: number;
+  application_count?: number;
 };
 export type Candidate = {
   id: string;

@@ -2,7 +2,7 @@
   margin-left:auto;
   padding:3px 7px;
   border-radius:12px;
-  color:#174cc2;
+  color:var(--brand);
   background:#e6efff;
   font-weight:600;
   font-size:11px;
@@ -22,13 +22,13 @@
 }
 .batch-meter div {display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#162859}
 .batch-meter span {font-size:13px;color:#415882}
-.batch-meter progress {display:block;appearance:none;width:100%;height:7px;border:0;margin-top:14px;background:#dbe6ff;border-radius:8px;overflow:hidden;accent-color:#2464ff}
+.batch-meter progress {display:block;appearance:none;width:100%;height:7px;border:0;margin-top:14px;background:#dbe6ff;border-radius:8px;overflow:hidden;accent-color:var(--brand)}
 .batch-meter progress::-webkit-progress-bar {background:#dbe6ff}
-.batch-meter progress::-webkit-progress-value {background:linear-gradient(90deg,#1950ea,#419eff);transition:width .22s}
+.batch-meter progress::-webkit-progress-value {background:var(--brand-gradient);transition:width .22s}
 .cv-progress .match-body {flex:1;min-width:0;overflow-wrap:anywhere}
 .cv-progress .cv-orbit {display:grid;place-items:center;position:relative;width:84px;height:84px;flex:none;border-radius:50%;background:#edf3ff;color:#416092}
-.cv-progress.processing .cv-orbit,.cv-progress.uploading .cv-orbit {color:#175dff}
-.cv-progress:is(.processing,.uploading) .cv-orbit::after {content:"";position:absolute;inset:0;border-radius:50%;border:3px solid #d0e1ff;border-top-color:#1861ff;animation:cv-spin 1s linear infinite}
+.cv-progress.processing .cv-orbit,.cv-progress.uploading .cv-orbit {color:var(--brand)}
+.cv-progress:is(.processing,.uploading) .cv-orbit::after {content:"";position:absolute;inset:0;border-radius:50%;border:3px solid #d0e1ff;border-top-color:var(--brand);animation:cv-spin 1s linear infinite}
 .cv-progress:is(.failed,.interrupted) .cv-orbit {background:#fff0ef;color:#bf3434}
 .cv-progress .cv-action {color:#31548c;font-size:14px;margin:12px 0 20px}
 .cv-progress ol {display:grid;grid-template-columns:repeat(6,1fr);padding:0;margin:0;list-style:none}
@@ -36,8 +36,8 @@
 .cv-progress li:not(:last-child)::before {content:"";position:absolute;top:12px;left:50%;width:100%;height:2px;background:#e2eaff}
 .cv-progress li.past::before {background:#6ed3bc}
 .cv-progress li b {position:relative;display:grid;place-items:center;background:#edf2fb;width:26px;height:26px;border-radius:50%}
-.cv-progress li.now {color:#1155ee;font-weight:700}
-.cv-progress .now b {background:#1660ff;color:white;box-shadow:0 0 0 5px #dfebff}
+.cv-progress li.now {color:var(--brand);font-weight:700}
+.cv-progress .now b {background:var(--brand);color:white;box-shadow:0 0 0 5px #dfebff}
 .cv-progress .past b {background:#d8f7ed;color:#00765b}
 .resume-slot .match-result:not(.cv-progress) {animation:cv-ready .4s ease-out}
 @keyframes cv-spin {to{transform:rotate(360deg)}}

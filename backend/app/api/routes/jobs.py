@@ -12,7 +12,16 @@ router = APIRouter(prefix="/jobs", tags=["jobs"])
 
 @router.get("", response_model=list[Job])
 def list_jobs(db: Session = Depends(get_db)) -> list[Job]:
-    return JobRepository(db).list()
+    from sqlalchemy import select, func
+    from app.db.applications import ApplicationRecord
+    jobs = JobRepository(db).list()
+    if jobs:
+        counts = dict(db.execute(select(ApplicationRecord.job_id, func.count()).where(
+            ApplicationRecord.job_id.in_([str(job.id) for job in jobs])
+        ).group_by(ApplicationRecord.job_id)).all())
+        for job in jobs:
+            job.application_count = counts.get(str(job.id), 0)
+    return jobs
 
 
 @router.post("", response_model=Job, status_code=status.HTTP_201_CREATED)

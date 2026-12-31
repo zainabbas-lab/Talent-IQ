@@ -74,6 +74,7 @@ class Job(JobFields):
     id: UUID = Field(default_factory=uuid4)
     status: JobStatus = JobStatus.DRAFT
     candidate_count: int = 0
+    application_count: int = 0
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 

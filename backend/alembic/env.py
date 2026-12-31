@@ -12,6 +12,7 @@ if str(BACKEND_DIR) not in sys.path:
 from app.core.config import settings
 from app.db.base import Base
 from app.db import models  # noqa: F401
+from app.db import applications  # noqa: F401
 
 config = context.config
 database_url = settings.database_url

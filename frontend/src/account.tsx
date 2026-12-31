@@ -5,6 +5,7 @@ import {accessSchema} from "./validation";
 import {PasswordField} from "./AccessArt";
 import {LogIn, Mail, UserRound, UserPlus, ShieldCheck} from "lucide-react";
 import "./access.css";
+import { ListingHeader } from "./ListingHeader";
 import {OfficeIntro,Wordmark} from "./TalentOrbit";
 import { useState, useEffect, type ReactNode } from "react";
 import { request } from "./api";
@@ -219,9 +220,12 @@ export function Account({
     };
   }, [cacheKey, history]);
   return (
-    <section className="panel account">
-      <h3>{history ? "Recent activity" : "Active sessions"}</h3>
-      <p>{email}</p>
+    <section className="panel account listing-page">
+      <ListingHeader title={history ? "History" : "Settings"}
+        description={history ? "Review recent actions in your recruitment workspace." : "Manage devices signed in to your TalentIQ account."}
+        section={history ? "Recent activity" : "Active sessions"} count={rows?.length}
+        action={<span className="account-email-badge" title={email}>{email}</span>} />
+      {!error && rows?.length === 0 && <div className="empty-state">{history ? "No activity yet." : "No active sessions."}</div>}
       {error ||
         (!rows
           ? <Skeleton page={history?"History":"Settings"}/>

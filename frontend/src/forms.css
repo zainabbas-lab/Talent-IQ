@@ -65,4 +65,4 @@ dialog.action-dialog h2 {max-height:25dvh;overflow:auto;overflow-wrap:anywhere}
 .opening-dialog .skills-options label {cursor:pointer;min-height:38px}
 .opening-dialog .skills-options label:hover {background:#f0f5ff}
 .opening-dialog .skills-footer {background:#f8faff;flex:none}
-.opening-dialog .skills-footer button:first-child {background:transparent;color:#2455c9;padding-inline:4px}
+.opening-dialog .skills-footer button:first-child {background:transparent;color:var(--brand);padding-inline:4px}

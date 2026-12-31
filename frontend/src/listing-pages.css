@@ -1,0 +1,58 @@
+.home .main-content .panel.listing-page {
+  --inset: clamp(16px, 2vw, 30px);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--inset);
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-sizing: border-box;
+}
+.listing-page .listing-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin: calc(-1 * var(--inset)) calc(-1 * var(--inset)) 24px;
+  padding: 26px var(--inset);
+  background: var(--brand-gradient);
+  border-radius: 17px 17px 0 0;
+}
+.home .listing-page .listing-hero h1 {
+  color: white;
+  margin: 8px 0;
+  font-size: clamp(24px, 2.4vw, 32px);
+  letter-spacing: -.6px;
+  line-height: 1.2;
+}
+.home .listing-page .listing-hero p {margin:0;color:#dceaff;font-size:14px;line-height:1.5}
+.home .listing-page .listing-hero .eyebrow {font-size:10px;letter-spacing:1.4px;color:#c4d8fc}
+.home .listing-page .listing-hero button.primary {
+  background:white;color:var(--navy);border-color:white;white-space:nowrap;box-shadow:0 3px 10px #10295633
+}
+.listing-page .account-email-badge {
+  overflow-wrap:anywhere;max-width:100%;box-sizing:border-box;padding:10px 14px;
+  border:1px solid #ffffff55;background:#ffffff15;color:white;border-radius:10px;font-size:13px
+}
+.listing-page .listing-section-head {
+  display:flex;align-items:center;gap:10px;margin-bottom:16px;
+  padding-bottom:16px;border-bottom:1px solid var(--line)
+}
+.listing-section-head h2 {margin:0;color:var(--navy);font-size:19px}
+.listing-section-head span {background:var(--blue-soft);color:var(--brand);border-radius:20px;padding:4px 10px;font-size:13px;font-weight:600}
+.home .panel.listing-page > :is(.job,.candidate-row,article,.match-result) {
+  margin:12px 0 0;padding:16px;border:1px solid var(--line);border-radius:12px;
+  background:white;box-sizing:border-box;width:100%;overflow-wrap:anywhere;
+}
+.home .panel.listing-page > :is(.clickable-job,.candidate-row):hover {
+  background:#f8faff;border-color:#aac2e5
+}
+.home .listing-page > .empty-state {
+  min-height:160px;display:grid;place-content:center;justify-items:center;
+  text-align:center;padding:24px;color:var(--navy-soft);background:#f8faff;border-radius:12px
+}
+@media(max-width:700px){
+  .listing-page .listing-hero {flex-direction:column;align-items:flex-start;padding-block:20px;gap:16px}
+  .home .panel.listing-page > :is(.job,.candidate-row,article,.match-result){padding:12px}
+  .home .listing-page .stage-tabs {display:flex;flex-wrap:wrap}
+}

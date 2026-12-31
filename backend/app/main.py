@@ -3,6 +3,7 @@ from app.auth import router, authenticated
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import candidates, health, jobs, matching, resume_matching
+from app.api.routes import applications
 from app.core.config import settings
 from app.db.session import engine
 
@@ -17,6 +18,8 @@ app.add_middleware(
 )
 
 app.include_router(router,prefix="/api/v1")
+app.include_router(applications.public, prefix="/api/v1")
+app.include_router(applications.private, prefix="/api/v1")
 app.include_router(health.router, prefix="/api/v1")
 app.include_router(jobs.router, dependencies=[Depends(authenticated)], prefix="/api/v1")
 app.include_router(candidates.router, dependencies=[Depends(authenticated)], prefix="/api/v1")

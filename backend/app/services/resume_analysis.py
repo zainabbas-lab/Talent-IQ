@@ -14,13 +14,13 @@ from collections.abc import Callable
 from app.services.resume_parser import extract_resume_text
 
 
-def analyze_resume(db: Session, owner: str, job: JobRecord, filename: str, content: bytes, report: Callable[[str], None]) -> MatchResult:
+def analyze_resume(db: Session, owner: str, job: JobRecord, filename: str, content: bytes, report: Callable[[str], None], *, check_duplicate: bool = True) -> MatchResult:
     report("duplicate")
     digest = hashlib.sha256(content).hexdigest()
     duplicate = db.scalar(select(CandidateRecord).where(
         CandidateRecord.owner == owner, CandidateRecord.resume_hash == digest
     ))
-    if duplicate:
+    if check_duplicate and duplicate:
         raise ValueError(f"Duplicate resume. This CV is already saved as {duplicate.name}.")
     report("read")
     try:

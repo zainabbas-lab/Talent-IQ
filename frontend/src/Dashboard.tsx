@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState,useId} from "react"
-import {Search,Bell,FolderOpen,Users,CheckCircle2,Clock,ChartColumnIncreasing,Zap,Rocket,Settings,Bot,CalendarDays,ChevronRight,FileSearch} from "lucide-react"
+import {Search,FolderOpen,Users,CheckCircle2,Clock,ChartColumnIncreasing,Zap,Rocket,Settings,Bot,ChevronRight,ChevronDown,FileSearch,LogOut} from "lucide-react"
 import {Candidate,Job,request} from "./api"
 import {Skeleton} from "./Skeleton"
 import {previewDetails} from "./dialogs"
@@ -18,24 +18,32 @@ type Page="Jobs"|"Candidates"|"Settings"|"History"|"Matching"
 type EventRow={id:string,action:string,created:number}
 const ACTIVITY_CACHE_TTL=30_000
 let activityCache:{rows:EventRow[],fetchedAt:number}|undefined
-export function WorkspaceTools({jobs,candidates,email,onNavigate:go}:{jobs:Job[],candidates:Candidate[],email:string,onNavigate:(v:Page)=>void}){
- const [query,setQuery]=useState("")
- const name=email.split("@")[0],q=query.trim().toLowerCase()
+export function WorkspaceTools({jobs,candidates,email,name:fullName="",onNavigate:go}:{jobs:Job[],candidates:Candidate[],email:string,name?:string,onNavigate:(v:Page)=>void}){
+ const [query,setQuery]=useState(""),[profileOpen,setProfileOpen]=useState(false),[signingOut,setSigningOut]=useState(false)
+ const rawName=(fullName||email.split("@")[0].replace(/[._+-]+/g," ")).trim(),name=rawName.replace(/\b\w/g,c=>c.toUpperCase()),initials=name.split(/\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join("").toUpperCase(),q=query.trim().toLowerCase()
  const input=useRef<HTMLInputElement>(null)
+ const signing=useRef(false)
  useEffect(()=>{
  const shortcut=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();input.current?.focus()}}
  window.addEventListener("keydown",shortcut)
  return ()=>window.removeEventListener("keydown",shortcut)
  },[])
  const items=[...jobs.map(j=>({title:j.title,kind:"Job",fields:{"Status":j.status,"Skills":j.required_skills.join(", "),"Description":j.description}})),...candidates.map(c=>({title:c.name,kind:"Candidate",fields:{"Stage":c.stage,"Email":c.email||"","Skills":c.skills.join(", ")}}))]
- return <div className="desk workspace-tools" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setQuery("")}}>
- <div className="tools"><div className="lookup"><Search/><input ref={input} placeholder="Search anything...    (Ctrl + K)" value={query} onKeyDown={e=>{if(e.key==="Escape")setQuery("")}} onChange={e=>setQuery(e.target.value)}/>
+ const signOut=async()=>{if(signing.current)return;signing.current=true;setSigningOut(true);try{await request("/auth/sessions/current",{method:"DELETE"});window.dispatchEvent(new Event("expired"))}catch{signing.current=false;setSigningOut(false)}}
+ return <div className="desk workspace-tools" onBlur={e=>{if(signing.current||e.currentTarget.contains(e.relatedTarget as Node))return;setQuery("");setProfileOpen(false)}}>
+ <div className="tools"><div className="lookup"><Search/><input ref={input} placeholder="Search candidates, jobs..." value={query} onKeyDown={e=>{if(e.key==="Escape")setQuery("")}} onChange={e=>setQuery(e.target.value)}/><kbd>Ctrl + K</kbd>
  {q&&<div className="hits">{items.filter(i=>[i.title,...Object.values(i.fields)].join(" ").toLowerCase().includes(q)).map((i,k)=><button key={k} onClick={()=>{setQuery("");previewDetails(i.title,i.fields)}}>{i.kind} · {i.title}</button>)}<small>No results</small></div>}</div>
- <button aria-label="Activity history" onClick={()=>go("History")}><Bell size={27}/></button><button className="portrait" onClick={()=>go("Settings")} aria-label="Account">{name[0]?.toUpperCase()}</button></div>
+ <div className="account-trigger-wrap"><button className="account-trigger" aria-expanded={profileOpen} aria-busy={signingOut} onClick={()=>{if(!signing.current)setProfileOpen(v=>!v)}}><span className="portrait">{initials}</span><span><strong>{name}</strong><small>Admin</small></span><ChevronDown className="chevron" size={16} aria-hidden="true"/></button>
+ {profileOpen&&<div className="top-profile-menu" onMouseDown={e=>e.preventDefault()}>
+  <div className="menu-identity"><span className="portrait">{initials}</span><div><strong>{name}</strong><small>{email}</small><em>Admin</em></div></div>
+  <button type="button" disabled={signingOut} onClick={()=>{setProfileOpen(false);go("Settings")}}><Settings size={16}/>Account settings</button>
+  <button type="button" className="menu-signout" disabled={signingOut} onClick={()=>void signOut()}>{signingOut?<span className="action-spinner" aria-hidden="true"/>:<LogOut size={16}/>}{signingOut?"Signing out":"Sign out"}</button>
+ </div>}</div></div>
 </div>
 }
-export default function Dashboard({jobs,candidates,email,onNavigate:go}:{jobs:Job[],candidates:Candidate[],email:string,onNavigate:(v:Page)=>void}){
- const [days,setDays]=useState(7),[feed,setFeed]=useState<EventRow[]|undefined>(activityCache?.rows),[failed,fail]=useState(false)
+export default function Dashboard({jobs,candidates,email,name:fullName="",onNavigate:go}:{jobs:Job[],candidates:Candidate[],email:string,name?:string,onNavigate:(v:Page)=>void}){
+ const [days,setDays]=useState(7),[feed,setFeed]=useState<EventRow[]|undefined>(activityCache?.rows),[failed,fail]=useState(false),[now,setNow]=useState(new Date())
+ useEffect(()=>{const timer=window.setInterval(()=>setNow(new Date()),1000);return()=>window.clearInterval(timer)},[])
  useEffect(()=>{
  let active=true
   const refresh=async()=>{
@@ -48,7 +56,7 @@ export default function Dashboard({jobs,candidates,email,onNavigate:go}:{jobs:Jo
   if(!activityCache||Date.now()-activityCache.fetchedAt>ACTIVITY_CACHE_TTL)void refresh()
  return ()=>{active=false}
  },[])
- const name=email.split(/[.@_+-]/)[0]
+ const name=(fullName||email.split(/[.@_+-]/)[0]).split(/\s+/)[0]
 
  const dates=Array.from({length:days},(_,i)=>{const d=new Date();d.setDate(d.getDate()-days+1+i);return d})
  const stamp=(d:Date)=>d.toLocaleDateString("en-US",{month:"short",day:"numeric"})
@@ -61,7 +69,7 @@ export default function Dashboard({jobs,candidates,email,onNavigate:go}:{jobs:Jo
  const values=metrics[1].values,max=Math.max(1,...values)
  const shortcuts=[["Jobs","Jobs",FolderOpen],["Matching","Match CVs",Bot],["Candidates","Pipeline",ChartColumnIncreasing],["Settings","Settings",Settings]] as const
  return <div className="desk">
- <div className="hello"><div><h1>Welcome back, {name.charAt(0).toUpperCase()+name.slice(1)}! 👋</h1><p>Here’s what’s happening with your workspace today.</p></div><label><CalendarDays size={18}/><select aria-label="Chart period" value={days} onChange={e=>setDays(+e.target.value)}>{[7,30,90].map(d=><option key={d} value={d}>Last {d} days</option>)}</select></label></div>
+ <div className="hello"><div><h1>Welcome back, {name.charAt(0).toUpperCase()+name.slice(1)}! 👋</h1><p>Here’s what’s happening with your workspace today.</p></div><div className="live-clock"><span><i/>Live workspace</span><strong>{now.toLocaleTimeString([], {hour:"2-digit", minute:"2-digit", second:"2-digit"})}</strong><small>{now.toLocaleDateString([], {weekday:"short", month:"short", day:"numeric"})}</small><ChartColumnIncreasing className="live-signal" size={16} aria-hidden="true"/></div></div>
  <div className="totals">{metrics.map(({title,Icon,rows,values})=><article key={title} title={"Current total · daily profile or job creation over "+days+" days"}><i><Icon size={32}/></i><div>{title}<b>{rows.length}</b></div><Plot mini values={values}/></article>)}</div>
  <div className="middle"><article><h2><ChartColumnIncreasing/>Candidate additions <span>{[7,30,90].map(d=><button key={d} aria-pressed={days===d} onClick={()=>setDays(d)}>{d}D</button>)}</span></h2>
  <div className="graph">{Array.from({length:Math.min(max,4)+1},(_,i)=>Math.round(i*max/Math.min(max,4))).map(v=><div key={v} style={{bottom:v/max*100+"%"}}><small>{v}</small></div>)}
