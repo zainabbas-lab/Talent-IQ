@@ -1,5 +1,5 @@
 import {useForm} from "react-hook-form";
-import {Skeleton} from "./Skeleton";
+import {Skeleton,WorkspaceSkeleton} from "./Skeleton";
 import {zodResolver} from "@hookform/resolvers/zod";
 import {accessSchema} from "./validation";
 import {PasswordField} from "./AccessArt";
@@ -28,33 +28,62 @@ export function Gate({ render }: { render: (email: string, name:string) => React
   const {register,handleSubmit,reset,setValue,getValues,setFocus,formState:{errors}}=useForm({
     resolver:zodResolver(accessSchema(mode)),mode:"onTouched",shouldUnregister:true
   });
-  const [email, user] = useState<string>(() =>
-    localStorage.getItem("talentiq_email") || "",
-  );
+  const [email, user] = useState("");
+  const [session,setSession] = useState<"checking"|"ready"|"unavailable">(token?"ready":"checking");
+  const [attempt,retry] = useState(0);
   const [busy, wait] = useState(false);
   const [message, note] = useState("");
   const [success, setSuccess] = useState(false);
   useEffect(() => {
+    let active=true;
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),15000);
     const expire = () => {
+      controller.abort();
       localStorage.removeItem("talentiq_email");
       user("");
+      setSession("ready");
     };
+    const storage=(event:StorageEvent)=>{
+      if(event.key==="talentiq_email" || event.key===null) {
+        active=false;
+        controller.abort();
+        setSession("checking");
+        retry(n=>n+1);
+      }
+    };
+    window.addEventListener("storage",storage);
     window.addEventListener("expired", expire);
     if (token) {
       history.replaceState(null, "", location.pathname);
       expire();
     } else
       request<{ email: string, full_name?:string }>("/auth/me", {
-        signal: AbortSignal.timeout(2500),
+        signal: controller.signal,
       })
         .then((r) => {
+          if(!active)return;
           localStorage.setItem("talentiq_email", r.email);
           user(r.email);
           setName(r.full_name || "");
+          setSession("ready");
         })
-        .catch(expire);
-    return () => window.removeEventListener("expired", expire);
-  }, []);
+        .catch(err=>{
+          if(!active)return;
+          if(err.status===401)expire();
+          else setSession("unavailable");
+        });
+    return () => {
+      active=false;clearTimeout(timer);controller.abort();
+      window.removeEventListener("expired",expire);
+      window.removeEventListener("storage",storage);
+    };
+  }, [attempt]);
+  if(session==="checking" && localStorage.getItem("talentiq_email"))return <WorkspaceSkeleton/>;
+  if(session==="unavailable")return <main className="access"><section role="alert">
+    <h1>Connection interrupted</h1><p>We couldn’t verify your session. Please retry.</p>
+    <button className="enter" onClick={()=>{setSession("checking");retry(n=>n+1)}}>Retry</button>
+  </section></main>;
   if (email) return render(email,name);
   const switchMode=(next:Mode)=>{
     const address=getValues("email");
@@ -76,7 +105,7 @@ export function Gate({ render }: { render: (email: string, name:string) => React
       <form
         key={mode}
         noValidate onSubmit={handleSubmit(async (data) => {
-          if(busy)return;
+          if(busy || session==="checking")return;
           wait(true);
           setSuccess(false);
           note("");
@@ -96,6 +125,7 @@ export function Gate({ render }: { render: (email: string, name:string) => React
             } else {
               localStorage.setItem("talentiq_email", result.email);
               user(result.email);
+              setSession("ready");
               setName(result.full_name || "");
             }
           } catch (err) {
@@ -119,8 +149,8 @@ export function Gate({ render }: { render: (email: string, name:string) => React
         {mode!=="reset" && <label>Email address<sup aria-hidden="true">*</sup><span className="entry"><Mail/><input required {...register("email")} type="text" inputMode="email" autoCapitalize="none" spellCheck={false} autoComplete="username" aria-invalid={!!errors.email} placeholder="you@company.com"/></span>{errors.email&&<span className="field-error" role="alert">{errors.email.message}</span>}</label>}
         {mode!=="forgot" && <PasswordField field={register("password",{deps:["confirm_password"]})} error={errors.password?.message} login={mode==="login"} recover={()=>switchMode("forgot")}/>}
         {(mode==="signup"||mode==="reset") && <PasswordField field={register("confirm_password")} error={errors.confirm_password?.message} confirm/>}
-        <button className="enter" aria-label={titles[mode]} aria-busy={busy}>
-        {busy?<span className="action-spinner"/>:<><LogIn/>{titles[mode]}</>}
+        <button className="enter" disabled={busy || session==="checking"} aria-label={session==="checking"?"Checking session":titles[mode]} aria-busy={busy || session==="checking"}>
+        {busy || session==="checking"?<span className="action-spinner"/>:<><LogIn/>{titles[mode]}</>}
         </button>
         {mode==="signup" && (terms||privacy) && <div className="policies">
           {terms&&<a href={terms} target="_blank" rel="noopener noreferrer">Terms of use</a>}

@@ -175,11 +175,11 @@ function App({ email,name }: { email: string,name:string }) {
                 setSigningOut(true);
                 try {
                   await request("/auth/sessions/current", { method: "DELETE" });
-                  localStorage.removeItem("talentiq_email");
-                  location.reload();
-                } finally {
-                  setSigningOut(false);
-                }
+                  window.dispatchEvent(new Event("expired"));
+                } catch (error) {
+                  if((error as {status?:number}).status===401)window.dispatchEvent(new Event("expired"));
+                  else setError("Sign out could not be completed. Please try again.");
+                } finally {setSigningOut(false)}
               }}
             >
               {signingOut ? <span className="action-spinner" aria-label="Signing out" /> : "Sign out"}

@@ -45,3 +45,22 @@ export function Skeleton({page}:{page:Page}){
     <Preview page={page}/>
   </div>;
 }
+
+export function WorkspaceSkeleton(){
+  const routes: Record<string,Page> = {
+    dashboard:"Overview",jobs:"Jobs",candidates:"Candidates",matching:"Matching",
+    history:"History",settings:"Settings",
+  };
+  const page=routes[location.hash.slice(2)] ?? "Overview";
+  return <div className="app-shell home sk-workspace">
+    <aside className="sidebar" aria-hidden="true">
+      <div className="brand"><span className="brand-mark">T</span><span>PureLogics<em className="brand-product">TalentIQ</em></span></div>
+      <div className="sk-nav">{Object.values(routes).map(label=><div className="sk-row" key={label}><Bar width="18px" height={18}/><Bar width="55%" height={16}/></div>)}</div>
+      <div className="sidebar-bottom"><Lines/></div>
+    </aside>
+    <main className="main-content">
+      {page!=="Overview"&&<header className="hello section-title"><h1>{page}</h1></header>}
+      {page==="Settings"||page==="History"?<section className="panel account"><Lines/><Skeleton page={page}/></section>:<Skeleton page={page}/>}
+    </main>
+  </div>;
+}

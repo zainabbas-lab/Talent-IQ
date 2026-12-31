@@ -19,6 +19,12 @@
 .sk-Access {min-height:100dvh;place-items:center;background:var(--canvas);padding:16px}
 .sk-login {width:min(100%,460px);padding:32px;gap:24px}
 .sk-login .sk-lines {width:100%}
+.sk-nav {display:grid;align-content:start;gap:12px}
+.sk-workspace .account {display:grid;gap:24px}
+@media(max-width:900px){
+  .sk-nav {grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  .sk-workspace .sidebar-bottom {padding:18px!important}
+}
 @media(max-width:1050px){
   .sk-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .sk-middle,.sk-bottom{grid-template-columns:minmax(0,1fr)}

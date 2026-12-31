@@ -46,12 +46,12 @@ export async function request<T>(
     headers: { "X-TalentIQ": "1", "Content-Type": "application/json" },
     ...options,
   });
-  if (response.status === 401 && !path.startsWith("/auth/login"))
+  if (response.status === 401 && !path.startsWith("/auth/"))
     window.dispatchEvent(new Event("expired"));
   if (response.status === 204) return undefined as T;
   if (!response.ok) {
     const detail=(await response.json().catch(()=>null))?.detail;
-    throw new Error(typeof detail==="string"?detail:detail?.[0]?.msg || "Check your entries and try again.");
+    throw Object.assign(new Error(typeof detail==="string"?detail:detail?.[0]?.msg || "Check your entries and try again."), {status:response.status});
   }
   return response.json();
 }
