@@ -28,8 +28,8 @@ export function Gate({ render }: { render: (email: string, name:string) => React
   const {register,handleSubmit,reset,setValue,getValues,setFocus,formState:{errors}}=useForm({
     resolver:zodResolver(accessSchema(mode)),mode:"onTouched",shouldUnregister:true
   });
-  const [email, user] = useState<string | null>(() =>
-    localStorage.getItem("talentiq_email"),
+  const [email, user] = useState<string>(() =>
+    localStorage.getItem("talentiq_email") || "",
   );
   const [busy, wait] = useState(false);
   const [message, note] = useState("");
@@ -44,7 +44,9 @@ export function Gate({ render }: { render: (email: string, name:string) => React
       history.replaceState(null, "", location.pathname);
       expire();
     } else
-      request<{ email: string, full_name?:string }>("/auth/me")
+      request<{ email: string, full_name?:string }>("/auth/me", {
+        signal: AbortSignal.timeout(2500),
+      })
         .then((r) => {
           localStorage.setItem("talentiq_email", r.email);
           user(r.email);
@@ -53,10 +55,6 @@ export function Gate({ render }: { render: (email: string, name:string) => React
         .catch(expire);
     return () => window.removeEventListener("expired", expire);
   }, []);
-  if (email === null)
-    return (
-      <Skeleton page="Access"/>
-    );
   if (email) return render(email,name);
   const switchMode=(next:Mode)=>{
     const address=getValues("email");

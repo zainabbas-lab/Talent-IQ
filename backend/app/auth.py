@@ -185,7 +185,9 @@ def login(data: Credentials, request: Request, response: Response, db=Depends(ge
         raw,
         max_age=604800,
         httponly=True,
-        secure=cfg.environment != "development",
+        # Local development commonly runs on HTTP. A Secure cookie is ignored
+        # by the browser on HTTP, which breaks session persistence in new tabs.
+        secure=request.url.scheme == "https",
         samesite="lax",
     )
     return {"email": email, "full_name": db.scalar(select(users.c.full_name).where(users.c.email == email))}
