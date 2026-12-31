@@ -16,6 +16,8 @@ function Plot({values,mini=false}:{values:number[],mini?:boolean}){
 }
 type Page="Jobs"|"Candidates"|"Settings"|"History"|"Matching"
 type EventRow={id:string,action:string,created:number}
+const ACTIVITY_CACHE_TTL=30_000
+let activityCache:{rows:EventRow[],fetchedAt:number}|undefined
 export function WorkspaceTools({jobs,candidates,email,onNavigate:go}:{jobs:Job[],candidates:Candidate[],email:string,onNavigate:(v:Page)=>void}){
  const [query,setQuery]=useState("")
  const name=email.split("@")[0],q=query.trim().toLowerCase()
@@ -33,12 +35,19 @@ export function WorkspaceTools({jobs,candidates,email,onNavigate:go}:{jobs:Job[]
 </div>
 }
 export default function Dashboard({jobs,candidates,email,onNavigate:go}:{jobs:Job[],candidates:Candidate[],email:string,onNavigate:(v:Page)=>void}){
- const [days,setDays]=useState(7),[feed,setFeed]=useState<EventRow[]>(),[failed,fail]=useState(false)
+ const [days,setDays]=useState(7),[feed,setFeed]=useState<EventRow[]|undefined>(activityCache?.rows),[failed,fail]=useState(false)
  useEffect(()=>{
  let active=true
- request<EventRow[]>("/auth/history").then(rows=>{if(active){setFeed(rows.slice(0,4));fail(false)}}).catch(()=>{if(active)fail(true)})
+  const refresh=async()=>{
+   try{
+    const rows=await request<EventRow[]>("/auth/history")
+    activityCache={rows:rows.slice(0,4),fetchedAt:Date.now()}
+    if(active){setFeed(activityCache.rows);fail(false)}
+   }catch{if(active&&!activityCache?.rows)fail(true)}
+  }
+  if(!activityCache||Date.now()-activityCache.fetchedAt>ACTIVITY_CACHE_TTL)void refresh()
  return ()=>{active=false}
- },[jobs])
+ },[])
  const name=email.split(/[.@_+-]/)[0]
 
  const dates=Array.from({length:days},(_,i)=>{const d=new Date();d.setDate(d.getDate()-days+1+i);return d})

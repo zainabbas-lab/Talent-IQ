@@ -20,8 +20,40 @@
 .sk-login {width:min(100%,460px);padding:32px;gap:24px}
 .sk-login .sk-lines {width:100%}
 .sk-nav {display:grid;align-content:start;gap:12px}
+.reload-nav {display:grid;gap:8px;margin-top:26px}
+.reload-nav div {display:flex;align-items:center;gap:14px;padding:14px 12px;border-radius:12px;color:var(--navy);font-weight:600;font-size:15px}
+.reload-nav div:first-child {background:#dbe8ff;color:#1261ee}
+.reload-nav span {width:20px;text-align:center;font-size:19px;color:#31538f}
+.sk-workspace .reload-account {display:flex;align-items:center;gap:10px;margin-top:auto!important;flex-shrink:0;border-top:1px solid var(--line);padding-top:16px;color:var(--navy)}
+.reload-account strong,.reload-account small {display:block;max-width:175px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reload-account strong {font-size:12px}.reload-account small {color:var(--muted);font-size:11px;margin-top:3px}
+.reload-avatar {display:grid;place-items:center;width:34px;height:34px;border:2px solid var(--navy);border-radius:50%;font-weight:700}
 .sk-workspace .account {display:grid;gap:24px}
+.sk-workspace > .sidebar {
+  display:grid!important;
+  grid-template-rows:auto minmax(0,1fr) auto!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  flex:0 0 252px!important;
+  width:252px!important;
+  min-height:100vh!important;
+  height:100vh!important;
+  padding:28px 18px!important;
+  visibility:visible!important;
+}
+.sk-workspace > .sidebar .brand {display:flex!important;visibility:visible!important}
+.sk-workspace > .sidebar .sk-nav {display:grid!important;visibility:visible!important}
+.sk-workspace > .sidebar .sidebar-bottom {display:block!important;margin-top:auto!important}
+.sk-workspace > .sidebar > .reload-account {grid-row:3!important;align-self:end!important;margin:0!important;padding:8px 0 0!important}
 @media(max-width:900px){
+  .sk-workspace {display:block!important}
+  .sk-workspace > .sidebar {
+    display:block!important;
+    width:100%!important;
+    height:auto!important;
+    min-height:0!important;
+    padding:12px 14px!important;
+  }
+  .sk-workspace > .sidebar > .reload-account {position:relative!important;inset:auto!important;margin-top:8px!important;padding:8px 0 0!important}
   .sk-nav {grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
   .sk-workspace .sidebar-bottom {padding:18px!important}
 }

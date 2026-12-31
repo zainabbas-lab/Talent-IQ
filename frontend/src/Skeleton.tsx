@@ -1,4 +1,5 @@
 import "./skeleton.css";
+import {BrandMark} from "./BrandMark";
 
 type Page = "Overview"|"Jobs"|"Candidates"|"Matching"|"History"|"Settings"|"Activity"|"Access";
 
@@ -54,9 +55,9 @@ export function WorkspaceSkeleton(){
   const page=routes[location.hash.slice(2)] ?? "Overview";
   return <div className="app-shell home sk-workspace">
     <aside className="sidebar" aria-hidden="true">
-      <div className="brand"><span className="brand-mark">T</span><span>PureLogics<em className="brand-product">TalentIQ</em></span></div>
-      <div className="sk-nav">{Object.values(routes).map(label=><div className="sk-row" key={label}><Bar width="18px" height={18}/><Bar width="55%" height={16}/></div>)}</div>
-      <div className="sidebar-bottom"><Lines/></div>
+      <div className="brand"><BrandMark/><span>PureLogics<em className="brand-product">TalentIQ</em></span></div>
+      <nav className="reload-nav">{Object.values(routes).map(label=><div key={label}><span aria-hidden="true">{({Overview:"▦",Jobs:"▣",Candidates:"♙",Matching:"⌕",History:"▥",Settings:"⚙"} as Record<string,string>)[label]}</span>{label==="Overview"?"Dashboard":label}</div>)}</nav>
+      <div className="sidebar-bottom reload-account"><span className="reload-avatar">{(localStorage.getItem("talentiq_email")||"T")[0].toUpperCase()}</span><div><strong>{localStorage.getItem("talentiq_email")||"TalentIQ user"}</strong><small>Recruiting team</small></div></div>
     </aside>
     <main className="main-content">
       {page!=="Overview"&&<header className="hello section-title"><h1>{page}</h1></header>}

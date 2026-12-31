@@ -1,5 +1,5 @@
 import {useForm} from "react-hook-form";
-import {Skeleton,WorkspaceSkeleton} from "./Skeleton";
+import {Skeleton} from "./Skeleton";
 import {zodResolver} from "@hookform/resolvers/zod";
 import {accessSchema} from "./validation";
 import {PasswordField} from "./AccessArt";
@@ -79,7 +79,9 @@ export function Gate({ render }: { render: (email: string, name:string) => React
       window.removeEventListener("storage",storage);
     };
   }, [attempt]);
-  if(session==="checking" && localStorage.getItem("talentiq_email"))return <WorkspaceSkeleton/>;
+  if(session==="checking" && localStorage.getItem("talentiq_email"))return render(
+    localStorage.getItem("talentiq_email") || "", name,
+  );
   if(session==="unavailable")return <main className="access"><section role="alert">
     <h1>Connection interrupted</h1><p>We couldn’t verify your session. Please retry.</p>
     <button className="enter" onClick={()=>{setSession("checking");retry(n=>n+1)}}>Retry</button>
@@ -174,6 +176,15 @@ type Row = {
   device: string;
   expires: number;
 };
+
+type AccountCacheKey = "history" | "sessions";
+const ACCOUNT_CACHE_TTL = 30_000;
+const accountCache: Partial<Record<AccountCacheKey, { rows: Row[]; fetchedAt: number }>> = {};
+
+function setAccountCache(key: AccountCacheKey, rows: Row[]) {
+  accountCache[key] = { rows, fetchedAt: Date.now() };
+}
+
 export function Account({
   history,
   email,
@@ -181,13 +192,32 @@ export function Account({
   history: boolean;
   email: string;
 }) {
-  const [rows, update] = useState<Row[]>();
+  const cacheKey: AccountCacheKey = history ? "history" : "sessions";
+  const cached = accountCache[cacheKey];
+  const [rows, update] = useState<Row[] | undefined>(cached?.rows);
   const [error, fail] = useState("");
   useEffect(() => {
-    request<Row[]>(history ? "/auth/history" : "/auth/sessions")
-      .then(update)
-      .catch(() => fail("Unable to load account data."));
-  }, []);
+    let active = true;
+    const refresh = async () => {
+      try {
+        const fresh = await request<Row[]>(history ? "/auth/history" : "/auth/sessions");
+        setAccountCache(cacheKey, fresh);
+        if (active) {
+          update(fresh);
+          fail("");
+        }
+      } catch {
+        // Keep cached data visible during a temporary refresh failure.
+        if (active && !accountCache[cacheKey]?.rows) fail("Unable to load account data.");
+      }
+    };
+
+    const isStale = !cached || Date.now() - cached.fetchedAt > ACCOUNT_CACHE_TTL;
+    if (isStale) void refresh();
+    return () => {
+      active = false;
+    };
+  }, [cacheKey, history]);
   return (
     <section className="panel account">
       <h3>{history ? "Recent activity" : "Active sessions"}</h3>
@@ -216,7 +246,11 @@ export function Account({
                             method: "DELETE",
                           });
                           if (r.current) location.reload();
-                          else update(rows.filter((x) => x !== r));
+                          else {
+                            const next = (rows ?? []).filter((x) => x !== r);
+                            update(next);
+                            setAccountCache(cacheKey, next);
+                          }
                         } catch {
                           fail("Refresh to check your sessions.");
                         }

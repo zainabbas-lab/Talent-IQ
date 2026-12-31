@@ -4,6 +4,7 @@ import { BatchProgress, ProgressCard, StepHistory } from "./matching/Progress";
 import { Gate, Account } from "./account";
 import {Skeleton} from "./Skeleton";
 import { request } from "./api";
+import {BrandMark} from "./BrandMark";
 import "./account.css";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -131,7 +132,7 @@ function App({ email,name }: { email: string,name:string }) {
     <div className="app-shell home">
       <aside className="sidebar">
         <div className="brand">
-          <span className="brand-mark">T</span>
+          <BrandMark />
           <span>
             PureLogics <em className="brand-product">TalentIQ</em>
           </span>
